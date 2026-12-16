@@ -56,3 +56,8 @@ The export is personal data and is not committed.
    the most recent workout of each.
 
 Every push to the production branch redeploys; the phone picks up the new version on its next open.
+The live Worker deploys from `claude/project-thread-y8vuj2` (the repo's default branch); preview builds are off
+to keep build minutes for production.
+
+Free plan headroom: D1 allows 500 MB per database (the full history is about 1 MB) and 50 queries per
+request (sync uses at most 4). Workers Builds allows 3,000 build minutes a month; a build takes about one.
