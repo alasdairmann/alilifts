@@ -1,0 +1,54 @@
+import { useState } from 'react';
+import { BODY_PARTS, CATEGORIES, DEFAULT_REST, uid, type BodyPart, type Category, type Exercise } from '../shared/model';
+import { put, useStore } from '../store';
+import { Sheet } from './common';
+import { IconX } from './icons';
+
+export function ExerciseForm({ existing, initialName = '', onSaved, onClose }: { existing?: Exercise; initialName?: string; onSaved: (e: Exercise) => void; onClose: () => void }) {
+  const { settings } = useStore();
+  const [name, setName] = useState(existing?.name ?? initialName);
+  const [bodyPart, setBodyPart] = useState<BodyPart>(existing?.bodyPart ?? 'Other');
+  const [category, setCategory] = useState<Category>(existing?.category ?? 'machine');
+  const ok = name.trim().length > 0;
+  const save = async () => {
+    if (!ok) return;
+    const e: Exercise = existing
+      ? { ...existing, name: name.trim(), bodyPart, category }
+      : { id: uid(), updatedAt: Date.now(), name: name.trim(), bodyPart, category, isCustom: true, restSeconds: settings.defaultRest ?? DEFAULT_REST, warmupRestSeconds: 60 };
+    await put('exercises', e);
+    onSaved(e);
+  };
+  return (
+    <Sheet onClose={onClose}>
+      <div className="sheet-head">
+        <button aria-label="Close" onClick={onClose}>
+          <IconX />
+        </button>
+        <div className="title">{existing ? 'Edit Exercise' : 'Create New Exercise'}</div>
+        <button className="link" style={{ opacity: ok ? 1 : 0.4 }} onClick={save}>
+          Save
+        </button>
+      </div>
+      <div className="sheet-body form">
+        <label>Name</label>
+        <input aria-label="Exercise name" value={name} placeholder="Add Name" onChange={(e) => setName(e.target.value)} autoFocus />
+        <label>Body part</label>
+        <div className="chips">
+          {BODY_PARTS.map((b) => (
+            <button key={b} className={`chip${b === bodyPart ? ' on' : ''}`} onClick={() => setBodyPart(b)}>
+              {b}
+            </button>
+          ))}
+        </div>
+        <label>Category</label>
+        <div className="chips">
+          {CATEGORIES.map((c) => (
+            <button key={c.id} className={`chip${c.id === category ? ' on' : ''}`} onClick={() => setCategory(c.id)}>
+              {c.label}
+            </button>
+          ))}
+        </div>
+      </div>
+    </Sheet>
+  );
+}

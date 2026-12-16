@@ -1,0 +1,448 @@
+import { DndContext, MeasuringStrategy, MouseSensor, TouchSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
+import { SortableContext, arrayMove, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
+import { useRef, useState, type ReactNode } from 'react';
+import { columnsFor, formatRest, formatSet, newSet, uid, type EntryExercise, type Exercise, type SetEntry, type SetType, type Template, type Workout } from '../shared/model';
+import { previousSets } from '../shared/stats';
+import { put, useStore } from '../store';
+import { startRest, unlockAudio } from '../timer';
+import { Menu, Prompt, RestPicker, type MenuItem } from './common';
+import { ExerciseDetail } from './ExerciseDetail';
+import { ExercisePicker } from './ExercisePicker';
+import { IconCheck } from './icons';
+import { NumInput } from './NumInput';
+import { useDerived } from './useDerived';
+
+export type EditorMode = 'template' | 'live' | 'past';
+type Doc = Template | Workout;
+
+interface Props<T extends Doc> {
+  mode: EditorMode;
+  value: T;
+  onChange: (v: T) => void;
+  bar: ReactNode; // top bar, owned by the caller
+  titleExtra?: ReactNode; // date and clock lines
+  footer: ReactNode;
+}
+
+const TAG_LABEL: Record<SetType, string> = { normal: '', warmup: 'W', drop: 'D', failure: 'F' };
+
+export function Editor<T extends Doc>({ mode, value, onChange, bar, titleExtra, footer }: Props<T>) {
+  const { exercises } = useStore();
+  const derived = useDerived();
+  const [picker, setPicker] = useState<null | { replace?: string }>(null);
+  const [detail, setDetail] = useState<string | null>(null);
+  const [dragging, setDragging] = useState(false);
+  const [menu, setMenu] = useState<{ title?: string; items: MenuItem[] } | null>(null);
+  const [prompt, setPrompt] = useState<null | { title: string; initial: string; multiline?: boolean; done: (v: string) => void }>(null);
+  const [rest, setRest] = useState<null | { title: string; value: number; done: (s: number) => void }>(null);
+  const lastDrag = useRef(0);
+
+  const sensors = useSensors(
+    useSensor(MouseSensor, { activationConstraint: { delay: 250, tolerance: 6 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 300, tolerance: 8 } }),
+  );
+
+  const update = (fn: (d: T) => T) => onChange(fn(value));
+  const setEx = (id: string, fn: (e: EntryExercise) => EntryExercise) =>
+    update((d) => ({ ...d, exercises: d.exercises.map((e) => (e.id === id ? fn(e) : e)) }));
+  const workoutId = mode === 'template' ? undefined : value.id;
+
+  function addExercises(ids: string[]) {
+    const added: EntryExercise[] = ids.map((exerciseId) => {
+      const ex = exercises.get(exerciseId);
+      const prev = previousSets(derived.history, exerciseId, workoutId);
+      const restSeconds = ex?.restSeconds ?? 120;
+      // Strong adds one set per previous working set, or one empty set.
+      const count = Math.max(1, prev?.length ?? 1);
+      return {
+        id: uid(),
+        exerciseId,
+        restSeconds,
+        sets: Array.from({ length: count }, () => newSet({ restSeconds, done: mode === 'template' ? undefined : mode === 'past' })),
+      };
+    });
+    update((d) => ({ ...d, exercises: [...d.exercises, ...added] }));
+  }
+
+  function onDragEnd(e: DragEndEvent) {
+    setDragging(false);
+    lastDrag.current = Date.now();
+    if (!e.over || e.active.id === e.over.id) return;
+    update((d) => {
+      const from = d.exercises.findIndex((x) => x.id === e.active.id);
+      const to = d.exercises.findIndex((x) => x.id === e.over!.id);
+      return { ...d, exercises: arrayMove(d.exercises, from, to) };
+    });
+  }
+
+  function exerciseMenu(entry: EntryExercise, ex: Exercise | undefined) {
+    setMenu({
+      title: ex?.name,
+      items: [
+        { label: entry.note != null ? 'Edit Note' : 'Add Note', onClick: () => setPrompt({ title: 'Note', initial: entry.note ?? '', multiline: true, done: (v) => setEx(entry.id, (e) => ({ ...e, note: v.trim() || undefined })) }) },
+        {
+          label: ex?.stickyNote ? 'Edit Sticky Note' : 'Add Sticky Note',
+          onClick: () =>
+            ex && setPrompt({ title: 'Sticky note, shown every time', initial: ex.stickyNote ?? '', multiline: true, done: (v) => void put('exercises', { ...ex, stickyNote: v.trim() || undefined }) }),
+        },
+        {
+          label: 'Update Rest Timers',
+          onClick: () =>
+            setRest({
+              title: 'Rest after every working set',
+              value: entry.restSeconds,
+              done: (s) => {
+                setEx(entry.id, (e) => ({ ...e, restSeconds: s, sets: e.sets.map((x) => (x.type === 'warmup' ? x : { ...x, restSeconds: s })) }));
+                if (ex) void put('exercises', { ...ex, restSeconds: s });
+              },
+            }),
+        },
+        { label: 'Replace Exercise', onClick: () => setPicker({ replace: entry.id }) },
+        { label: 'Remove Exercise', danger: true, onClick: () => update((d) => ({ ...d, exercises: d.exercises.filter((e) => e.id !== entry.id) })) },
+      ],
+    });
+  }
+
+  return (
+    <div className="editor">
+      {bar}
+      <div className="editor-scroll">
+        <div className="wtitle">
+          {mode === 'template' ? (
+            <input aria-label="Template name" placeholder="Template name" value={value.name} onChange={(e) => update((d) => ({ ...d, name: e.target.value }))} />
+          ) : (
+            <div className="name">{value.name}</div>
+          )}
+          <button
+            className="icon-btn"
+            aria-label="Workout menu"
+            onClick={() =>
+              setMenu({
+                items: [
+                  { label: 'Rename', onClick: () => setPrompt({ title: 'Name', initial: value.name, done: (v) => v.trim() && update((d) => ({ ...d, name: v.trim() })) }) },
+                  { label: value.note ? 'Edit Note' : 'Add Note', onClick: () => setPrompt({ title: 'Note', initial: value.note ?? '', multiline: true, done: (v) => update((d) => ({ ...d, note: v.trim() || undefined })) }) },
+                ],
+              })
+            }
+          >
+            •••
+          </button>
+        </div>
+        {titleExtra}
+        {value.note && <div className="note-field" onClick={() => setPrompt({ title: 'Note', initial: value.note ?? '', multiline: true, done: (v) => update((d) => ({ ...d, note: v.trim() || undefined })) })}>{value.note}</div>}
+
+        <DndContext
+          sensors={sensors}
+          collisionDetection={closestCenter}
+          measuring={{ droppable: { strategy: MeasuringStrategy.Always } }}
+          onDragStart={() => {
+            setDragging(true);
+            (document.activeElement as HTMLElement | null)?.blur();
+            navigator.vibrate?.(10);
+          }}
+          onDragCancel={() => setDragging(false)}
+          onDragEnd={onDragEnd}
+        >
+          <SortableContext items={value.exercises.map((e) => e.id)} strategy={verticalListSortingStrategy}>
+            {value.exercises.map((entry) => {
+              const ex = exercises.get(entry.exerciseId);
+              return (
+                <ExerciseBlock
+                  key={entry.id}
+                  entry={entry}
+                  ex={ex}
+                  mode={mode}
+                  collapsed={dragging}
+                  prev={previousSets(derived.history, entry.exerciseId, workoutId)}
+                  onChange={(fn) => setEx(entry.id, fn)}
+                  onName={() => Date.now() - lastDrag.current > 400 && setDetail(entry.exerciseId)}
+                  onMenu={() => exerciseMenu(entry, ex)}
+                  onRest={(title, v, done) => setRest({ title, value: v, done })}
+                  onTag={(items) => setMenu({ title: 'Set type', items })}
+                />
+              );
+            })}
+          </SortableContext>
+        </DndContext>
+
+        <div className="editor-foot">
+          <button className="btn soft block" onClick={() => setPicker({})}>
+            Add Exercises
+          </button>
+          {footer}
+        </div>
+      </div>
+
+      {picker && (
+        <ExercisePicker
+          single={!!picker.replace}
+          onClose={() => setPicker(null)}
+          onDone={(ids) => {
+            setPicker(null);
+            if (picker.replace) setEx(picker.replace, (e) => ({ ...e, exerciseId: ids[0] }));
+            else addExercises(ids);
+          }}
+        />
+      )}
+      {detail && <ExerciseDetail id={detail} onClose={() => setDetail(null)} />}
+      {menu && <Menu title={menu.title} items={menu.items} onClose={() => setMenu(null)} />}
+      {prompt && (
+        <Prompt
+          title={prompt.title}
+          initial={prompt.initial}
+          multiline={prompt.multiline}
+          onClose={() => setPrompt(null)}
+          onDone={(v) => {
+            setPrompt(null);
+            prompt.done(v);
+          }}
+        />
+      )}
+      {rest && (
+        <RestPicker
+          title={rest.title}
+          value={rest.value}
+          onClose={() => setRest(null)}
+          onDone={(s) => {
+            setRest(null);
+            rest.done(s);
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+function ExerciseBlock({
+  entry,
+  ex,
+  mode,
+  collapsed,
+  prev,
+  onChange,
+  onName,
+  onMenu,
+  onRest,
+  onTag,
+}: {
+  entry: EntryExercise;
+  ex: Exercise | undefined;
+  mode: EditorMode;
+  collapsed: boolean;
+  prev: SetEntry[] | undefined;
+  onChange: (fn: (e: EntryExercise) => EntryExercise) => void;
+  onName: () => void;
+  onMenu: () => void;
+  onRest: (title: string, v: number, done: (s: number) => void) => void;
+  onTag: (items: MenuItem[]) => void;
+}) {
+  const { settings } = useStore();
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: entry.id });
+  const category = ex?.category ?? 'machine';
+  const cols = columnsFor(category);
+  const showTicks = mode !== 'template';
+  const showPrev = mode !== 'template';
+  const lb = settings.unit === 'lb';
+  const grid = `40px ${showPrev ? 'minmax(0,1.6fr) ' : ''}${cols.map(() => 'minmax(0,1fr)').join(' ')}${showTicks ? ' 44px' : ''}`;
+
+  const setSet = (id: string, patch: Partial<SetEntry>) => onChange((e) => ({ ...e, sets: e.sets.map((s) => (s.id === id ? { ...s, ...patch } : s)) }));
+  const removeSet = (id: string) => onChange((e) => ({ ...e, sets: e.sets.filter((s) => s.id !== id) }));
+
+  // Number working sets 1..n; tagged sets show their letter instead.
+  let n = 0;
+  const numbers = entry.sets.map((s) => (s.type === 'warmup' ? 'W' : String(++n)));
+
+  const colLabel = (c: string) => (c === 'weight' ? (category === 'assisted_bodyweight' ? `-${settings.unit}` : category === 'weighted_bodyweight' ? `+${settings.unit}` : settings.unit) : c === 'reps' ? 'Reps' : c === 'distance' ? 'km' : 'Time');
+
+  return (
+    <div
+      ref={setNodeRef}
+      className={`exblock${collapsed ? ' collapsed' : ''}${isDragging ? ' dragging' : ''}`}
+      style={{ transform: CSS.Translate.toString(transform), transition, zIndex: isDragging ? 5 : undefined, position: 'relative' }}
+    >
+      <div className="exhead">
+        <button className="exname" {...attributes} {...listeners} onClick={onName} onContextMenu={(e) => e.preventDefault()}>
+          {ex?.name ?? 'Unknown exercise'}
+        </button>
+        {!collapsed && (
+          <button className="icon-btn" aria-label={`${ex?.name} menu`} onClick={onMenu}>
+            •••
+          </button>
+        )}
+      </div>
+      {!collapsed && (
+        <>
+          {ex?.stickyNote && <div className="sticky">{ex.stickyNote}</div>}
+          {entry.note && <div className="note-field">{entry.note}</div>}
+          <div className="sets">
+            <div className="sethead" style={{ gridTemplateColumns: grid }}>
+              <div>Set</div>
+              {showPrev && <div className="prev">Previous</div>}
+              {cols.map((c) => (
+                <div key={c}>{colLabel(c)}</div>
+              ))}
+              {showTicks && (
+                <button
+                  className="tick-head"
+                  aria-label="Complete all sets"
+                  onClick={() => {
+                    const all = entry.sets.every((s) => s.done);
+                    onChange((e) => ({ ...e, sets: e.sets.map((s, i) => fillFromPrev({ ...s, done: !all, doneAt: !all ? Date.now() : undefined }, prev?.[i])) }));
+                  }}
+                >
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+                </button>
+              )}
+            </div>
+            {entry.sets.map((s, i) => (
+              <div key={s.id}>
+                <SwipeRow onDelete={() => removeSet(s.id)}>
+                  <div className={`setrow${s.done && showTicks ? ' done' : ''}`} style={{ gridTemplateColumns: grid }}>
+                    <button
+                      className={`setnum ${s.type}`}
+                      aria-label={`Set ${numbers[i]} type`}
+                      onClick={() =>
+                        onTag(
+                          (['warmup', 'drop', 'failure'] as SetType[]).map((t) => ({
+                            label: { warmup: 'Warm-up Set', drop: 'Drop Set', failure: 'Failure Set', normal: '' }[t] + (s.type === t ? '  ✓' : ''),
+                            accent: s.type === t,
+                            onClick: () => setSet(s.id, { type: s.type === t ? 'normal' : t }),
+                          })),
+                        )
+                      }
+                    >
+                      {s.type === 'normal' ? numbers[i] : TAG_LABEL[s.type]}
+                    </button>
+                    {showPrev && (
+                      <button className="prev" onClick={() => prev?.[i] && setSet(s.id, fillFromPrev({ ...s, weight: null, reps: null, distance: null, seconds: null }, prev[i]))}>
+                        {prev?.[i] ? formatSet(prev[i], category, settings.unit) : '-'}
+                      </button>
+                    )}
+                    {cols.map((c) =>
+                      c === 'weight' ? (
+                        <NumInput key={c} label="Weight" value={s.weight} scale={lb ? 2.20462 : 1} placeholder={prev?.[i]?.weight != null ? fmt(prev[i].weight! * (lb ? 2.20462 : 1)) : ''} onChange={(v) => setSet(s.id, { weight: v })} />
+                      ) : c === 'reps' ? (
+                        <NumInput key={c} label="Reps" decimal={false} value={s.reps} placeholder={prev?.[i]?.reps != null ? String(prev[i].reps) : ''} onChange={(v) => setSet(s.id, { reps: v })} />
+                      ) : c === 'distance' ? (
+                        <NumInput key={c} label="Distance" value={s.distance} onChange={(v) => setSet(s.id, { distance: v })} />
+                      ) : (
+                        <NumInput key={c} label="Minutes" value={s.seconds} scale={1 / 60} placeholder="min" onChange={(v) => setSet(s.id, { seconds: v == null ? null : Math.round(v) })} />
+                      ),
+                    )}
+                    {showTicks && (
+                      <button
+                        className={`tick${s.done ? ' on' : ''}`}
+                        aria-label={`Complete set ${numbers[i]}`}
+                        onClick={() => {
+                          unlockAudio();
+                          if (s.done) return setSet(s.id, { done: false, doneAt: undefined });
+                          setSet(s.id, { ...fillFromPrev(s, prev?.[i]), done: true, doneAt: Date.now() });
+                          if (mode === 'live') {
+                            startRest(s.restSeconds, ex?.name);
+                            navigator.vibrate?.(15);
+                          }
+                        }}
+                      >
+                        <IconCheck />
+                      </button>
+                    )}
+                  </div>
+                </SwipeRow>
+                <div className={`restline${s.done && showTicks ? ' done' : ''}`}>
+                  <button
+                    aria-label={`Rest after set ${numbers[i]}`}
+                    onClick={() => onRest(`Rest after set ${numbers[i]}`, s.restSeconds, (v) => setSet(s.id, { restSeconds: v }))}
+                  >
+                    {s.restSeconds ? formatRest(s.restSeconds) : 'Off'}
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+          <button
+            className="btn block sm addset"
+            onClick={() =>
+              onChange((e) => {
+                const last = e.sets[e.sets.length - 1];
+                const s = newSet({
+                  restSeconds: e.restSeconds,
+                  weight: mode === 'template' ? (last?.weight ?? null) : null,
+                  reps: mode === 'template' ? (last?.reps ?? null) : null,
+                  done: mode === 'template' ? undefined : false,
+                });
+                return { ...e, sets: [...e.sets, s] };
+              })
+            }
+          >
+            + Add Set ({formatRest(entry.restSeconds)})
+          </button>
+        </>
+      )}
+    </div>
+  );
+}
+
+const fmt = (n: number) => String(Math.round(n * 100) / 100);
+
+/** Strong fills empty fields from Previous when a set is ticked. */
+function fillFromPrev(s: SetEntry, p: SetEntry | undefined): SetEntry {
+  if (!p) return s;
+  return {
+    ...s,
+    weight: s.weight ?? p.weight,
+    reps: s.reps ?? p.reps,
+    distance: s.distance ?? p.distance,
+    seconds: s.seconds ?? p.seconds,
+  };
+}
+
+/** Swipe left to reveal delete; a long swipe deletes. */
+function SwipeRow({ children, onDelete }: { children: ReactNode; onDelete: () => void }) {
+  const [dx, setDx] = useState(0);
+  const start = useRef<{ x: number; y: number; locked: null | 'x' | 'y' } | null>(null);
+  const width = useRef(320);
+  return (
+    <div
+      className="setrow-wrap"
+      onTouchStart={(e) => {
+        const t = e.touches[0];
+        start.current = { x: t.clientX, y: t.clientY, locked: null };
+        width.current = e.currentTarget.clientWidth;
+      }}
+      onTouchMove={(e) => {
+        const st = start.current;
+        if (!st) return;
+        const t = e.touches[0];
+        const mx = t.clientX - st.x;
+        const my = t.clientY - st.y;
+        if (!st.locked && (Math.abs(mx) > 8 || Math.abs(my) > 8)) st.locked = Math.abs(mx) > Math.abs(my) ? 'x' : 'y';
+        if (st.locked === 'x') setDx(Math.min(0, mx));
+      }}
+      onTouchEnd={() => {
+        const w = width.current;
+        if (dx < -w * 0.45) {
+          setDx(-w);
+          setTimeout(onDelete, 150);
+        } else if (dx < -60) setDx(-90);
+        else setDx(0);
+        start.current = null;
+      }}
+    >
+      {dx < 0 && (
+        <button className="del" onClick={onDelete}>
+          Delete
+        </button>
+      )}
+      <div style={{ transform: `translateX(${dx}px)`, transition: start.current ? 'none' : 'transform .2s' }} onClickCapture={(e) => {
+        if (dx !== 0) {
+          e.stopPropagation();
+          setDx(0);
+        }
+      }}>
+        {children}
+      </div>
+    </div>
+  );
+}
+

@@ -1,0 +1,252 @@
+import { useEffect, useRef, useState } from 'react';
+import { applyValues, compareToTemplate, rebuildTemplate, type FinishPrompt } from '../shared/finish';
+import { templateFromWorkout } from '../shared/importStrong';
+import { formatDuration, formatRest, type Workout } from '../shared/model';
+import { getState, live, put, remove, useStore } from '../store';
+import { adjustRest, keepAwake, skipRest, startRest, useRestTimer } from '../timer';
+import { Dialog, RestPicker, Sheet, fmtDate, useTick, type DialogAction } from './common';
+import { Editor } from './Editor';
+import { IconCal, IconClock, IconDown, IconTimer } from './icons';
+
+export function elapsed(w: Workout) {
+  return formatDuration(Math.max(0, (Date.now() - w.startedAt) / 1000));
+}
+
+function TimerButton({ onOpen }: { onOpen: () => void }) {
+  const t = useRestTimer();
+  useTick(250, !!t);
+  if (!t)
+    return (
+      <button className="icon-btn" style={{ width: 40, height: 36 }} aria-label="Rest timer" onClick={onOpen}>
+        <IconTimer />
+      </button>
+    );
+  const left = Math.max(0, Math.ceil((t.endsAt - Date.now()) / 1000));
+  return (
+    <button className="timer-pill" aria-label="Rest timer running" onClick={onOpen}>
+      <div className="fill" style={{ width: `${(1 - left / t.total) * 100}%` }} />
+      <span>{formatRest(left)}</span>
+    </button>
+  );
+}
+
+function TimerSheet({ onClose }: { onClose: () => void }) {
+  const t = useRestTimer();
+  const { settings } = useStore();
+  const [pick, setPick] = useState(!t);
+  useTick(200, !!t);
+  if (pick)
+    return (
+      <RestPicker
+        title="Start a rest timer"
+        value={settings.defaultRest}
+        onClose={onClose}
+        onDone={(s) => {
+          startRest(s);
+          setPick(false);
+          if (!s) onClose();
+        }}
+      />
+    );
+  const left = t ? Math.max(0, Math.ceil((t.endsAt - Date.now()) / 1000)) : 0;
+  const frac = t ? left / t.total : 0;
+  return (
+    <Sheet onClose={onClose}>
+      <div className="sheet-head">
+        <button className="link" onClick={onClose}>
+          Close
+        </button>
+        <div className="title">Rest Timer</div>
+        <span style={{ width: 40 }} />
+      </div>
+      <div className="sheet-body">
+        <div className="bigtimer">
+          <svg className="ring" viewBox="0 0 100 100">
+            <circle cx="50" cy="50" r="45" fill="none" stroke="var(--field)" strokeWidth="6" />
+            <circle cx="50" cy="50" r="45" fill="none" stroke="var(--accent)" strokeWidth="6" strokeLinecap="round" strokeDasharray={`${frac * 282.7} 283`} transform="rotate(-90 50 50)" />
+            <text x="50" y="56" textAnchor="middle" fontSize="20" fontWeight="800" fill="currentColor">
+              {formatRest(left)}
+            </text>
+          </svg>
+          {t?.label && <div className="muted">{t.label}</div>}
+          <div className="row" style={{ gap: 12 }}>
+            <button className="btn" onClick={() => adjustRest(-15)}>
+              -15s
+            </button>
+            <button className="btn" onClick={() => adjustRest(15)}>
+              +15s
+            </button>
+            <button
+              className="btn primary"
+              onClick={() => {
+                skipRest();
+                onClose();
+              }}
+            >
+              Skip
+            </button>
+          </div>
+          {!t && <div className="muted">Timer finished</div>}
+        </div>
+      </div>
+    </Sheet>
+  );
+}
+
+/** The live workout sheet. Every change is saved at once, so closing the app loses nothing. */
+export function LiveWorkout({ w, onMinimise, onFinished }: { w: Workout; onMinimise: () => void; onFinished: (w: Workout) => void }) {
+  const { templates, settings } = useStore();
+  const [timerOpen, setTimerOpen] = useState(false);
+  const [dlg, setDlg] = useState<null | { title: string; text?: string; actions: DialogAction[] }>(null);
+  const drag = useRef<number | null>(null);
+  useTick(1000);
+
+  useEffect(() => {
+    void keepAwake(true);
+    return () => void keepAwake(false);
+  }, []);
+
+  const finalize = async (done: Workout, choice: 'keep' | 'values' | 'structure' | 'new') => {
+    const ended = Date.now();
+    const final: Workout = { ...done, endedAt: ended, durationMinutes: Math.round((ended - done.startedAt) / 60000) };
+    await put('workouts', final);
+    const t = final.templateId ? templates.get(final.templateId) : undefined;
+    if (choice === 'values' && t) await put('templates', applyValues(t, final));
+    if (choice === 'structure' && t) await put('templates', rebuildTemplate(t, final));
+    if (choice === 'new') {
+      const order = Math.max(0, ...live(getState().templates).map((x) => x.sortOrder)) + 1;
+      const nt = templateFromWorkout(final, final.name, undefined, order);
+      await put('templates', nt);
+      await put('workouts', { ...final, templateId: nt.id });
+    }
+    skipRest();
+    setDlg(null);
+    onFinished(final);
+  };
+
+  const askTemplate = (done: Workout) => {
+    const t = done.templateId ? templates.get(done.templateId) : undefined;
+    const kind: FinishPrompt = compareToTemplate(done, t);
+    if (!settings.finishPrompt || kind === 'none') return void finalize(done, 'keep');
+    const keep: DialogAction = { label: 'Keep Original Template', onClick: () => void finalize(done, 'keep') };
+    if (kind === 'new')
+      return setDlg({
+        title: 'Save as template?',
+        text: 'This workout was started empty.',
+        actions: [
+          { label: 'Save as New Template', kind: 'primary', onClick: () => void finalize(done, 'new') },
+          { label: 'Skip', onClick: () => void finalize(done, 'keep') },
+        ],
+      });
+    const removed = t && t.exercises.some((te) => !done.exercises.some((e) => e.exerciseId === te.exerciseId));
+    const structure: DialogAction = { label: kind === 'both' ? 'Update Template and Values' : 'Update Template', kind: removed ? 'danger' : 'primary', onClick: () => void finalize(done, 'structure') };
+    const values: DialogAction = { label: kind === 'both' ? 'Update Values Only' : 'Update Values', kind: kind === 'both' ? 'plain' : 'primary', onClick: () => void finalize(done, 'values') };
+    setDlg({
+      title: `Update ${t?.name}?`,
+      text:
+        kind === 'values'
+          ? 'You changed weights or reps. Use them as the new targets?'
+          : kind === 'structure'
+            ? 'You added, removed or reordered exercises or sets.'
+            : 'You changed the exercises and their values.',
+      actions: kind === 'values' ? [values, keep] : kind === 'structure' ? [structure, keep] : [structure, values, keep],
+    });
+  };
+
+  const finish = () => {
+    const unfinished = w.exercises.reduce((n, e) => n + e.sets.filter((s) => !s.done).length, 0);
+    const doneOnly = (complete: boolean): Workout => ({
+      ...w,
+      exercises: w.exercises
+        .map((e) => ({
+          ...e,
+          sets: complete
+            ? e.sets.filter((s) => s.done || s.weight != null || s.reps != null || s.seconds != null || s.distance != null).map((s) => (s.done ? s : { ...s, done: true, doneAt: Date.now() }))
+            : e.sets.filter((s) => s.done),
+        }))
+        .filter((e) => e.sets.length),
+    });
+    if (!unfinished) return askTemplate(w);
+    setDlg({
+      title: 'Finish workout?',
+      text: `${unfinished} set${unfinished > 1 ? 's are' : ' is'} not ticked.`,
+      actions: [
+        { label: 'Complete Unfinished Sets', kind: 'green', onClick: () => askTemplate(doneOnly(true)) },
+        { label: 'Discard Unfinished Sets', kind: 'danger', onClick: () => askTemplate(doneOnly(false)) },
+        { label: 'Cancel', onClick: () => setDlg(null) },
+      ],
+    });
+  };
+
+  return (
+    <Sheet onClose={onMinimise}>
+      <div
+        onTouchStart={(e) => (drag.current = e.touches[0].clientY)}
+        onTouchMove={(e) => {
+          if (drag.current != null && e.touches[0].clientY - drag.current > 70) {
+            drag.current = null;
+            onMinimise();
+          }
+        }}
+        onTouchEnd={() => (drag.current = null)}
+      >
+        <div className="grabber" />
+      </div>
+      <Editor
+        mode="live"
+        value={w}
+        onChange={(v) => void put('workouts', v)}
+        bar={
+          <div className="editor-bar">
+            <TimerButton onOpen={() => setTimerOpen(true)} />
+            <button aria-label="Minimise" onClick={onMinimise} style={{ color: 'var(--muted)' }}>
+              <IconDown />
+            </button>
+            <div className="clock">{elapsed(w)}</div>
+            <button className="btn green sm" style={{ height: 36, padding: '0 18px' }} onClick={finish}>
+              Finish
+            </button>
+          </div>
+        }
+        titleExtra={
+          <>
+            <div className="meta-line">
+              <IconCal /> {fmtDate(w.startedAt)}
+            </div>
+            <div className="meta-line">
+              <IconClock /> {elapsed(w)}
+            </div>
+          </>
+        }
+        footer={
+          <button
+            className="btn danger block"
+            onClick={() =>
+              setDlg({
+                title: 'Cancel workout?',
+                text: 'All progress in this workout will be lost.',
+                actions: [
+                  {
+                    label: 'Cancel Workout',
+                    kind: 'danger',
+                    onClick: () => {
+                      skipRest();
+                      setDlg(null);
+                      void remove('workouts', w);
+                      onMinimise();
+                    },
+                  },
+                  { label: 'Resume', onClick: () => setDlg(null) },
+                ],
+              })
+            }
+          >
+            Cancel Workout
+          </button>
+        }
+      />
+      {timerOpen && <TimerSheet onClose={() => setTimerOpen(false)} />}
+      {dlg && <Dialog title={dlg.title} text={dlg.text} actions={dlg.actions} onClose={() => setDlg(null)} />}
+    </Sheet>
+  );
+}
