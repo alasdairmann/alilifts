@@ -222,3 +222,14 @@ input:focus, textarea:focus, select:focus { outline: 2px solid var(--accent); ou
 .records td { padding: 6px 0; }
 .records td:last-child { text-align: right; font-weight: 600; }
 table { width: 100%; border-collapse: collapse; }
+
+.region-chart { background: var(--card, var(--field)); border-radius: 12px; padding: 12px; margin: 4px 0 14px; }
+.rc-title { font-weight: 700; font-size: 14px; margin-bottom: 8px; }
+.rc-row { display: grid; grid-template-columns: 84px 1fr 34px; align-items: center; gap: 8px; margin: 5px 0; font-size: 14px; }
+.rc-label { color: var(--text); }
+.rc-track { display: flex; height: 12px; border-radius: 6px; overflow: hidden; background: transparent; }
+.rc-direct { background: var(--accent); display: inline-block; }
+.rc-indirect { background: var(--accent); opacity: .35; display: inline-block; }
+.rc-value { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+.rc-legend { margin-top: 8px; font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.rc-key { width: 10px; height: 10px; border-radius: 3px; }

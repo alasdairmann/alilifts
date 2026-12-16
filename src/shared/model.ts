@@ -16,7 +16,8 @@ export const CATEGORIES: { id: Category; label: string }[] = [
 
 /** Muscle groups, grouped by region. An exercise lists the main ones it trains, primary first. */
 export const BODY_PART_GROUPS = [
-  { region: 'Chest & shoulders', parts: ['Chest', 'Front Delts', 'Side Delts', 'Rear Delts', 'Rotator Cuff'] },
+  { region: 'Chest', parts: ['Chest'] },
+  { region: 'Shoulders', parts: ['Front Delts', 'Side Delts', 'Rear Delts', 'Rotator Cuff'] },
   { region: 'Back', parts: ['Lats', 'Upper Back', 'Traps', 'Lower Back'] },
   { region: 'Arms', parts: ['Biceps', 'Triceps', 'Forearms'] },
   { region: 'Core', parts: ['Abs', 'Obliques'] },
@@ -24,6 +25,11 @@ export const BODY_PART_GROUPS = [
   { region: 'Other', parts: ['Neck', 'Cardio'] },
 ] as const;
 export const BODY_PARTS = BODY_PART_GROUPS.flatMap((g) => g.parts);
+/** The broad group a muscle belongs to (Chest, Back, Legs ...). Neck and Cardio stand alone. */
+export function regionOf(part: BodyPart): string {
+  const g = BODY_PART_GROUPS.find((x) => (x.parts as readonly string[]).includes(part));
+  return !g || g.region === 'Other' ? part : g.region;
+}
 export type BodyPart = (typeof BODY_PART_GROUPS)[number]['parts'][number];
 
 /** Older records had one coarse body part and categories that were merged since. */

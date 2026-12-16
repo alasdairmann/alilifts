@@ -153,7 +153,29 @@ export function LiveWorkout({ w, onMinimise, onFinished }: { w: Workout; onMinim
     });
   };
 
+  const discard = () => {
+    skipRest();
+    setDlg(null);
+    void remove('workouts', w);
+    onMinimise();
+  };
+
   const finish = () => {
+    const doneSets = w.exercises.reduce((n, e) => n + e.sets.filter((s) => s.done && s.type !== 'warmup').length, 0);
+    if (doneSets <= 3)
+      return setDlg({
+        title: doneSets ? `Only ${doneSets} set${doneSets > 1 ? 's' : ''} done` : 'No sets done',
+        text: 'Cancel this workout instead? Cancelling deletes it and keeps it out of your history.',
+        actions: [
+          { label: 'Cancel Workout', kind: 'danger', onClick: discard },
+          { label: 'Finish Anyway', onClick: () => finishChecked() },
+          { label: 'Keep Going', onClick: () => setDlg(null) },
+        ],
+      });
+    finishChecked();
+  };
+
+  const finishChecked = () => {
     const unfinished = w.exercises.reduce((n, e) => n + e.sets.filter((s) => !s.done).length, 0);
     const doneOnly = (complete: boolean): Workout => ({
       ...w,
@@ -230,12 +252,7 @@ export function LiveWorkout({ w, onMinimise, onFinished }: { w: Workout; onMinim
                   {
                     label: 'Cancel Workout',
                     kind: 'danger',
-                    onClick: () => {
-                      skipRest();
-                      setDlg(null);
-                      void remove('workouts', w);
-                      onMinimise();
-                    },
+                    onClick: discard,
                   },
                   { label: 'Resume', onClick: () => setDlg(null) },
                 ],

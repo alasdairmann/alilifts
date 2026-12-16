@@ -1,3 +1,4 @@
+import { RegionChart } from './RegionChart';
 import { useState } from 'react';
 import { workoutFromTemplate } from '../shared/finish';
 import { uid, type Template, type Workout } from '../shared/model';
@@ -157,6 +158,7 @@ export function StartTab({ openLive }: { openLive: () => void }) {
             <div className="muted small" style={{ marginBottom: 10 }}>
               Last performed: {lastDone(preview) ? relativeDay(lastDone(preview)!) : 'never'}
             </div>
+            <RegionChart entries={preview.exercises} />
             {preview.exercises.map((e) => (
               <div key={e.id} className="row" style={{ padding: '6px 0' }}>
                 <span className="avatar" style={{ width: 32, height: 32, fontSize: 14 }}>
