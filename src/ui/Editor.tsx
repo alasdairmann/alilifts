@@ -434,6 +434,10 @@ function RestBar({ endsAt, total, onOpen }: { endsAt: number; total: number; onO
  * Swipe left to reveal Delete; a long swipe deletes. Works with touch, with a mouse drag,
  * and with a two-finger trackpad swipe on desktop.
  */
+const SWIPE_GAIN = 1.6; // the row moves faster than the finger, so a short swipe goes far
+const DELETE_AT = 0.33; // fraction of the row width that deletes on release
+const REVEAL = 90;
+
 function SwipeRow({ children, onDelete }: { children: ReactNode; onDelete: () => void }) {
   const [dx, setDxState] = useState(0);
   const [dragging, setDragging] = useState(false);
@@ -452,10 +456,10 @@ function SwipeRow({ children, onDelete }: { children: ReactNode; onDelete: () =>
   const settle = () => {
     const w = wrap.current?.clientWidth ?? 320;
     const v = dxRef.current;
-    if (v < -w * 0.5) {
+    if (v < -w * DELETE_AT) {
       setDx(-w);
       setTimeout(() => del.current(), 150);
-    } else if (v < -40) setDx(-90);
+    } else if (v < -30) setDx(-REVEAL);
     else setDx(0);
   };
   const begin = (x: number, y: number) => {
@@ -471,7 +475,7 @@ function SwipeRow({ children, onDelete }: { children: ReactNode; onDelete: () =>
     if (!st.locked && (Math.abs(mx) > 8 || Math.abs(my) > 8)) st.locked = Math.abs(mx) > Math.abs(my) ? 'x' : 'y';
     if (st.locked === 'x') {
       moved.current = true;
-      setDx(Math.min(0, st.base + mx));
+      setDx(Math.min(0, st.base + mx * SWIPE_GAIN));
       return true;
     }
     return false;
@@ -492,7 +496,7 @@ function SwipeRow({ children, onDelete }: { children: ReactNode; onDelete: () =>
       e.preventDefault();
       const w = el.clientWidth;
       setDragging(true);
-      setDx(Math.max(-w, Math.min(0, dxRef.current - e.deltaX)));
+      setDx(Math.max(-w, Math.min(0, dxRef.current - e.deltaX * SWIPE_GAIN)));
       clearTimeout(wheelIdle.current);
       wheelIdle.current = setTimeout(() => {
         setDragging(false);
@@ -528,7 +532,7 @@ function SwipeRow({ children, onDelete }: { children: ReactNode; onDelete: () =>
       }}
     >
       {dx < 0 && (
-        <button className="del" onClick={() => del.current()}>
+        <button className={`del${dx < -(wrap.current?.clientWidth ?? 320) * DELETE_AT ? ' armed' : ''}`} onClick={() => del.current()}>
           Delete
         </button>
       )}
