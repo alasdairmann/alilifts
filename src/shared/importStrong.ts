@@ -1,4 +1,4 @@
-import { bodyPartFor, inferCategory } from './catalog';
+import { bodyPartsFor, inferCategory } from './catalog';
 import {
   DEFAULT_REST,
   type EntryExercise,
@@ -203,7 +203,8 @@ export function importStrongCsv(text: string, existing: Map<string, string> = ne
     const set: SetEntry = {
       id: uid(),
       type: setTypeFrom(order, warnings) ?? 'normal',
-      weight,
+      // Strong logs assistance as a positive weight; AliLifts stores it as negative.
+      weight: /\(assisted\)/i.test(name) && weight ? -weight : weight,
       reps,
       restSeconds: DEFAULT_REST,
       done: true,
@@ -227,7 +228,7 @@ export function importStrongCsv(text: string, existing: Map<string, string> = ne
       id: exerciseIdFor(name),
       updatedAt: now,
       name,
-      bodyPart: bodyPartFor(name),
+      bodyParts: bodyPartsFor(name),
       category: inferCategory(name, u),
       isCustom: false,
       restSeconds: DEFAULT_REST,

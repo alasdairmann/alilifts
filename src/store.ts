@@ -3,6 +3,7 @@ import { db, type OutboxEntry } from './db';
 import {
   COLLECTIONS,
   DEFAULT_REST,
+  normalizeExercise,
   type Collection,
   type Exercise,
   type RecordOf,
@@ -83,7 +84,7 @@ export async function loadStore() {
   ]);
   setState({
     ready: true,
-    exercises: new Map(exercises.map((x) => [x.id, x])),
+    exercises: new Map(exercises.map((x) => [x.id, normalizeExercise(x)])),
     templates: new Map(templates.map((x) => [x.id, x])),
     workouts: new Map(workouts.map((x) => [x.id, x])),
     settings: { ...DEFAULT_SETTINGS, ...((settings as Partial<Settings>) ?? {}) },
@@ -164,7 +165,8 @@ export async function applyRemote(records: RemoteRecord[]): Promise<number> {
     if (!COLLECTIONS.includes(r.c)) continue;
     const local = maps[r.c].get(r.id);
     if (local && local.updatedAt >= r.u) continue;
-    const rec = { ...(r.data as object), id: r.id, updatedAt: r.u, deleted: r.d || undefined };
+    let rec: { id: string; updatedAt: number; deleted?: boolean } = { ...(r.data as object), id: r.id, updatedAt: r.u, deleted: r.d || undefined };
+    if (r.c === 'exercises') rec = normalizeExercise(rec as unknown as Exercise);
     maps[r.c].set(r.id, rec);
     accepted.push({ c: r.c, rec });
   }

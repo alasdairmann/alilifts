@@ -53,10 +53,18 @@ describe.skipIf(!real)('real Strong export', () => {
   });
   it('infers categories for assisted, reps only and cardio', () => {
     const cat = (n: string) => r.exercises.find((e) => e.name === n)?.category;
-    expect(cat('Nordic Curl (Assisted)')).toBe('assisted_bodyweight');
-    expect(cat('Pull Up')).toBe('reps_only');
+    expect(cat('Nordic Curl (Assisted)')).toBe('bodyweight');
+    expect(cat('Pull Up')).toBe('bodyweight');
+    expect(cat('Lat Pulldown (Cable)')).toBe('cable');
+    expect(r.exercises.find((e) => e.name === 'Face Pull (Cable)')?.bodyParts).toEqual(['Rear Delts', 'Upper Back', 'Rotator Cuff']);
     expect(cat('Running (Treadmill)')).toBe('cardio');
     expect(cat('Chest Press (Machine)')).toBe('machine');
+  });
+  it('stores assistance as negative weight', () => {
+    const sets = r.workouts.flatMap((w) => w.exercises.filter((e) => e.exerciseId === 'strong:Pull Up (Assisted)').flatMap((e) => e.sets));
+    expect(sets.length).toBeGreaterThan(0);
+    expect(sets.every((s) => (s.weight ?? 0) <= 0)).toBe(true);
+    expect(sets.some((s) => (s.weight ?? 0) < 0)).toBe(true);
   });
   it('rebuilds Full Body A, B and C from the latest workout of each', () => {
     const t = templatesFromLatest(r.workouts, ['Full Body A', 'Full Body B', 'Full Body C']);
@@ -71,5 +79,14 @@ describe.skipIf(!real)('real Strong export', () => {
     const a = t[0];
     const press = a.exercises.find((e) => e.exerciseId === 'strong:Seated Leg Press (Machine)');
     expect(press?.sets[0].weight).toBe(103.5);
+  });
+});
+
+describe('body part keywords', () => {
+  it('maps unknown names sensibly', async () => {
+    const { bodyPartsFor } = await import('../src/shared/catalog');
+    expect(bodyPartsFor('Seated Leg Curl (Cable)')).toEqual(['Hamstrings']);
+    expect(bodyPartsFor('Upright Row (Barbell)')).toEqual(['Side Delts']);
+    expect(bodyPartsFor('Preacher Curl')).toEqual(['Biceps']);
   });
 });

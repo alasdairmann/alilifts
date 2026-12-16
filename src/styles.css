@@ -39,7 +39,7 @@
   }
 }
 * { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); overscroll-behavior-y: none; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); overscroll-behavior-y: none; overscroll-behavior-x: none; }
 body { font-size: 16px; }
 #root { height: 100%; }
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
@@ -127,12 +127,14 @@ input:focus, textarea:focus, select:focus { outline: 2px solid var(--accent); ou
 .sethead { font-weight: 700; font-size: 14px; padding: 4px 0; }
 .sethead > *, .setrow > * { text-align: center; }
 .sethead .prev, .setrow .prev { text-align: center; }
-.setrow-wrap { position: relative; overflow: hidden; border-radius: 8px; touch-action: pan-y; }
+.setrow-wrap { position: relative; overflow: hidden; border-radius: 8px; touch-action: pan-y; overscroll-behavior-x: none; }
+.swipe-body { position: relative; z-index: 1; }
+.setrow-wrap .swipe-body { pointer-events: auto; }
 .restbar { display: block; position: relative; width: 100%; height: 28px; margin: 4px 0; border-radius: 7px; background: var(--accent-soft); overflow: hidden; color: #fff; font-weight: 700; font-size: 15px; font-variant-numeric: tabular-nums; }
 .restbar .fill { position: absolute; inset: 0 auto 0 0; background: var(--accent); transition: width .25s linear; }
 .restbar span { position: relative; }
 .restline-gap { height: 6px; }
-.setrow-wrap .del { position: absolute; inset: 0 0 0 auto; width: 100%; background: var(--red); color: #fff; display: flex; justify-content: flex-end; align-items: center; padding-right: 20px; font-weight: 700; }
+.setrow-wrap .del { position: absolute; inset: 0 0 0 auto; width: 100%; z-index: 0; background: var(--red); color: #fff; display: flex; justify-content: flex-end; align-items: center; padding-right: 20px; font-weight: 700; }
 .setrow { position: relative; background: var(--bg); padding: 4px 0; transition: background .15s; }
 .setrow.done { background: var(--green-soft); }
 .setnum { height: 32px; min-width: 32px; border-radius: 7px; background: var(--field); font-weight: 700; font-size: 15px; }
@@ -141,7 +143,14 @@ input:focus, textarea:focus, select:focus { outline: 2px solid var(--accent); ou
 .setnum.failure { color: var(--red); }
 .prev { color: var(--muted); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .num { width: 100%; height: 32px; border: 0; border-radius: 7px; background: var(--field); text-align: center; font-weight: 600; font-size: 16px; padding: 0 4px; }
-.setrow.done .num, .setrow.done .setnum { background: transparent; }
+.setrow.done .num, .setrow.done .setnum, .setrow.done .signed { background: transparent; }
+.signed { display: flex; align-items: stretch; height: 32px; border-radius: 7px; background: var(--field); overflow: hidden; min-width: 0; }
+.signed .num { background: transparent; border-radius: 0; padding-left: 0; min-width: 0; }
+.signed .sign { flex: 0 0 22px; color: var(--green); font-weight: 800; font-size: 16px; }
+.signed .sign.neg { color: var(--red); }
+.chip-group { margin-bottom: 8px; }
+.chip-region { font-size: 12px; color: var(--muted); margin: 4px 0; }
+.chip.primary { box-shadow: inset 0 0 0 2px #fff6; }
 .num::placeholder { color: var(--muted); font-weight: 500; }
 .tick { height: 32px; border-radius: 7px; background: var(--field); display: flex; align-items: center; justify-content: center; }
 .tick.on { background: var(--green); color: #fff; }

@@ -9,6 +9,7 @@ export function NumInput({
   scale = 1,
   className = 'num',
   label,
+  signed = false,
 }: {
   value: number | null | undefined;
   onChange: (v: number | null) => void;
@@ -18,15 +19,21 @@ export function NumInput({
   scale?: number;
   className?: string;
   label?: string;
+  /** Bodyweight: added weight is positive, assistance negative. Phone number pads have no minus key, so a sign button flips it. */
+  signed?: boolean;
 }) {
-  const shown = (v: number | null | undefined) => (v == null ? '' : String(Math.round(v * scale * 100) / 100));
+  const shown = (v: number | null | undefined) => (v == null ? '' : String(Math.round((signed ? Math.abs(v) : v) * scale * 100) / 100));
   const [text, setText] = useState(shown(value));
+  const [neg, setNeg] = useState((value ?? 0) < 0);
+  useEffect(() => {
+    if (value != null && value !== 0) setNeg(value < 0);
+  }, [value]);
   const focused = useRef(false);
   useEffect(() => {
     if (!focused.current) setText(shown(value));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value, scale]);
-  return (
+  const input = (
     <input
       className={className}
       aria-label={label}
@@ -47,7 +54,8 @@ export function NumInput({
         if (!/^-?\d*\.?\d*$/.test(t)) return;
         setText(t);
         if (t === '' || t === '-' || t === '.') return onChange(null);
-        const n = parseFloat(t);
+        let n = parseFloat(t);
+        if (signed && neg && n > 0 && !t.startsWith('-')) n = -n;
         if (Number.isFinite(n)) onChange(decimal ? n / scale : Math.round(n));
       }}
       onKeyDown={(e) => {
@@ -59,5 +67,22 @@ export function NumInput({
         else e.currentTarget.blur();
       }}
     />
+  );
+  if (!signed) return input;
+  return (
+    <span className="signed">
+      <button
+        type="button"
+        className={`sign${neg ? ' neg' : ''}`}
+        aria-label={neg ? 'Assisted (negative weight), tap for added weight' : 'Added weight, tap for assisted (negative)'}
+        onClick={() => {
+          setNeg(!neg);
+          if (value) onChange(-value);
+        }}
+      >
+        {neg ? '−' : '+'}
+      </button>
+      {input}
+    </span>
   );
 }

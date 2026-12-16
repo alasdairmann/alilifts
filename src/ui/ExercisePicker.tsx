@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { BODY_PARTS, CATEGORIES, formatSet, type Exercise } from '../shared/model';
+import { BODY_PART_GROUPS, CATEGORIES, formatSet, type BodyPart, type Exercise } from '../shared/model';
 import { bestSet } from '../shared/stats';
 import { live, useStore } from '../store';
 import { Sheet } from './common';
@@ -15,7 +15,7 @@ export function useExerciseList(q: string, part: string, cat: string, sort: 'nam
   return useMemo(() => {
     const words = q.toLowerCase().split(/\s+/).filter(Boolean);
     const list = live(exercises).filter(
-      (e) => (!part || e.bodyPart === part) && (!cat || e.category === cat) && words.every((w) => e.name.toLowerCase().includes(w)),
+      (e) => (!part || e.bodyParts.includes(part as BodyPart)) && (!cat || e.category === cat) && words.every((w) => e.name.toLowerCase().includes(w)),
     );
     if (sort === 'count') list.sort((a, b) => (history.get(b.id)?.length ?? 0) - (history.get(a.id)?.length ?? 0));
     else list.sort((a, b) => a.name.localeCompare(b.name));
@@ -34,7 +34,7 @@ export function ExerciseRow({ e, selected, onClick, onInfo }: { e: Exercise; sel
         <div className="avatar">{selected ? '✓' : e.name[0]?.toUpperCase()}</div>
         <div style={{ minWidth: 0 }}>
           <div className="nm">{e.name}</div>
-          <div className="bp">{e.bodyPart}</div>
+          <div className="bp">{e.bodyParts.join(', ')}</div>
         </div>
         <div className="stat">{best ? formatSet(best, e.category, settings.unit) : ''}</div>
       </button>
@@ -54,8 +54,12 @@ export function Filters({ q, setQ, part, setPart, cat, setCat, sort, setSort }: 
       <div className="filters">
         <select aria-label="Body part" value={part} onChange={(e) => setPart(e.target.value)}>
           <option value="">Any Body Part</option>
-          {BODY_PARTS.map((b) => (
-            <option key={b}>{b}</option>
+          {BODY_PART_GROUPS.map((g) => (
+            <optgroup key={g.region} label={g.region}>
+              {g.parts.map((b) => (
+                <option key={b}>{b}</option>
+              ))}
+            </optgroup>
           ))}
         </select>
         <select aria-label="Category" value={cat} onChange={(e) => setCat(e.target.value)}>

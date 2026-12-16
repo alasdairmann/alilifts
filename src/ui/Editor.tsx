@@ -1,7 +1,7 @@
 import { DndContext, MeasuringStrategy, MouseSensor, TouchSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
 import { SortableContext, arrayMove, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { columnsFor, formatRest, formatSet, newSet, uid, type EntryExercise, type Exercise, type SetEntry, type SetType, type Template, type Workout } from '../shared/model';
 import { previousSets } from '../shared/stats';
 import { put, useStore } from '../store';
@@ -261,7 +261,7 @@ function ExerciseBlock({
   let n = 0;
   const numbers = entry.sets.map((s) => (s.type === 'warmup' ? 'W' : String(++n)));
 
-  const colLabel = (c: string) => (c === 'weight' ? (category === 'assisted_bodyweight' ? `-${settings.unit}` : category === 'weighted_bodyweight' ? `+${settings.unit}` : settings.unit) : c === 'reps' ? 'Reps' : c === 'distance' ? 'km' : 'Time');
+  const colLabel = (c: string) => (c === 'weight' ? (category === 'bodyweight' ? `±${settings.unit}` : settings.unit) : c === 'reps' ? 'Reps' : c === 'distance' ? 'km' : 'Time');
 
   return (
     <div
@@ -329,7 +329,7 @@ function ExerciseBlock({
                     )}
                     {cols.map((c) =>
                       c === 'weight' ? (
-                        <NumInput key={c} label="Weight" value={s.weight} scale={lb ? 2.20462 : 1} placeholder={prev?.[i]?.weight != null ? fmt(prev[i].weight! * (lb ? 2.20462 : 1)) : ''} onChange={(v) => setSet(s.id, { weight: v })} />
+                        <NumInput key={c} label="Weight" signed={category === 'bodyweight'} value={s.weight} scale={lb ? 2.20462 : 1} placeholder={prev?.[i]?.weight != null ? fmt(prev[i].weight! * (lb ? 2.20462 : 1)) : ''} onChange={(v) => setSet(s.id, { weight: v })} />
                       ) : c === 'reps' ? (
                         <NumInput key={c} label="Reps" decimal={false} value={s.reps} placeholder={prev?.[i]?.reps != null ? String(prev[i].reps) : ''} onChange={(v) => setSet(s.id, { reps: v })} />
                       ) : c === 'distance' ? (
@@ -430,49 +430,124 @@ function RestBar({ endsAt, total, onOpen }: { endsAt: number; total: number; onO
   );
 }
 
-/** Swipe left to reveal delete; a long swipe deletes. */
+/**
+ * Swipe left to reveal Delete; a long swipe deletes. Works with touch, with a mouse drag,
+ * and with a two-finger trackpad swipe on desktop.
+ */
 function SwipeRow({ children, onDelete }: { children: ReactNode; onDelete: () => void }) {
-  const [dx, setDx] = useState(0);
-  const start = useRef<{ x: number; y: number; locked: null | 'x' | 'y' } | null>(null);
-  const width = useRef(320);
+  const [dx, setDxState] = useState(0);
+  const [dragging, setDragging] = useState(false);
+  const dxRef = useRef(0);
+  const setDx = (v: number) => {
+    dxRef.current = v;
+    setDxState(v);
+  };
+  const start = useRef<{ x: number; y: number; base: number; locked: null | 'x' | 'y' } | null>(null);
+  const wrap = useRef<HTMLDivElement>(null);
+  const moved = useRef(false);
+  const wheelIdle = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const del = useRef(onDelete);
+  del.current = onDelete;
+
+  const settle = () => {
+    const w = wrap.current?.clientWidth ?? 320;
+    const v = dxRef.current;
+    if (v < -w * 0.5) {
+      setDx(-w);
+      setTimeout(() => del.current(), 150);
+    } else if (v < -40) setDx(-90);
+    else setDx(0);
+  };
+  const begin = (x: number, y: number) => {
+    start.current = { x, y, base: dxRef.current, locked: null };
+    moved.current = false;
+    setDragging(true);
+  };
+  const move = (x: number, y: number) => {
+    const st = start.current;
+    if (!st) return false;
+    const mx = x - st.x;
+    const my = y - st.y;
+    if (!st.locked && (Math.abs(mx) > 8 || Math.abs(my) > 8)) st.locked = Math.abs(mx) > Math.abs(my) ? 'x' : 'y';
+    if (st.locked === 'x') {
+      moved.current = true;
+      setDx(Math.min(0, st.base + mx));
+      return true;
+    }
+    return false;
+  };
+  const end = () => {
+    if (!start.current) return;
+    start.current = null;
+    setDragging(false);
+    if (moved.current) settle();
+  };
+
+  // Trackpad: horizontal wheel events. Registered natively so the browser's back-swipe can be prevented.
+  useEffect(() => {
+    const el = wrap.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+      e.preventDefault();
+      const w = el.clientWidth;
+      setDragging(true);
+      setDx(Math.max(-w, Math.min(0, dxRef.current - e.deltaX)));
+      clearTimeout(wheelIdle.current);
+      wheelIdle.current = setTimeout(() => {
+        setDragging(false);
+        settle();
+      }, 160);
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   return (
     <div
+      ref={wrap}
       className="setrow-wrap"
-      onTouchStart={(e) => {
-        const t = e.touches[0];
-        start.current = { x: t.clientX, y: t.clientY, locked: null };
-        width.current = e.currentTarget.clientWidth;
-      }}
-      onTouchMove={(e) => {
-        const st = start.current;
-        if (!st) return;
-        const t = e.touches[0];
-        const mx = t.clientX - st.x;
-        const my = t.clientY - st.y;
-        if (!st.locked && (Math.abs(mx) > 8 || Math.abs(my) > 8)) st.locked = Math.abs(mx) > Math.abs(my) ? 'x' : 'y';
-        if (st.locked === 'x') setDx(Math.min(0, mx));
-      }}
-      onTouchEnd={() => {
-        const w = width.current;
-        if (dx < -w * 0.45) {
-          setDx(-w);
-          setTimeout(onDelete, 150);
-        } else if (dx < -60) setDx(-90);
-        else setDx(0);
-        start.current = null;
+      onTouchStart={(e) => begin(e.touches[0].clientX, e.touches[0].clientY)}
+      onTouchMove={(e) => move(e.touches[0].clientX, e.touches[0].clientY)}
+      onTouchEnd={end}
+      onTouchCancel={end}
+      onMouseDown={(e) => {
+        if (e.button !== 0) return;
+        begin(e.clientX, e.clientY);
+        const mm = (ev: MouseEvent) => {
+          if (move(ev.clientX, ev.clientY)) ev.preventDefault();
+        };
+        const mu = () => {
+          window.removeEventListener('mousemove', mm);
+          window.removeEventListener('mouseup', mu);
+          end();
+        };
+        window.addEventListener('mousemove', mm);
+        window.addEventListener('mouseup', mu);
       }}
     >
       {dx < 0 && (
-        <button className="del" onClick={onDelete}>
+        <button className="del" onClick={() => del.current()}>
           Delete
         </button>
       )}
-      <div style={{ transform: `translateX(${dx}px)`, transition: start.current ? 'none' : 'transform .2s' }} onClickCapture={(e) => {
-        if (dx !== 0) {
-          e.stopPropagation();
-          setDx(0);
-        }
-      }}>
+      <div
+        className="swipe-body"
+        style={{ transform: `translateX(${dx}px)`, transition: dragging ? 'none' : 'transform .2s' }}
+        onClickCapture={(e) => {
+          // A drag is not a tap, and a tap on a swiped row closes it.
+          if (moved.current) {
+            e.stopPropagation();
+            e.preventDefault();
+            moved.current = false;
+          } else if (dx !== 0) {
+            e.stopPropagation();
+            e.preventDefault();
+            setDx(0);
+          }
+        }}
+      >
         {children}
       </div>
     </div>

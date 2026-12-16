@@ -10,7 +10,7 @@ export function e1rm(weight: number, reps: number): number {
 const counts = (s: SetEntry) => s.done !== false && s.type !== 'warmup';
 
 export function setVolume(s: SetEntry, category: Category): number {
-  if (category === 'reps_only' || category === 'cardio' || category === 'duration' || category === 'assisted_bodyweight') return 0;
+  if (category === 'bodyweight' || category === 'cardio' || category === 'duration') return 0;
   return (s.weight ?? 0) * (s.reps ?? 0);
 }
 
@@ -29,14 +29,10 @@ export function bestSet(sets: SetEntry[], category: Category): SetEntry | undefi
   const pool = ok.length ? ok : sets;
   const score = (s: SetEntry) => {
     switch (category) {
-      case 'reps_only':
-        return s.reps ?? 0;
       case 'duration':
         return s.seconds ?? 0;
       case 'cardio':
         return (s.distance ?? 0) * 1e6 + (s.seconds ?? 0);
-      case 'assisted_bodyweight':
-        return -(s.weight ?? 0) * 1000 + (s.reps ?? 0);
       default:
         return (s.weight ?? 0) * 1000 + (s.reps ?? 0);
     }
@@ -79,7 +75,7 @@ export function derive(workouts: Workout[], exercises: Map<string, Exercise>): D
       history.set(exId, list);
       const cat = exercises.get(exId)?.category ?? 'machine';
       const r = records.get(exId) ?? { byReps: {} };
-      const weighted = cat !== 'reps_only' && cat !== 'cardio' && cat !== 'duration' && cat !== 'assisted_bodyweight';
+      const weighted = cat !== 'bodyweight' && cat !== 'cardio' && cat !== 'duration';
       // A workout counts at most one PR per record type per exercise, as Strong does.
       const hit = new Set<string>();
       for (const s of sets) {
@@ -105,7 +101,12 @@ export function derive(workouts: Workout[], exercises: Map<string, Exercise>): D
             if (r.bestVolume) hit.add('volume');
             r.bestVolume = { value: vol, weight: wt, reps, at: w.startedAt };
           }
-        } else if (cat === 'reps_only' && reps > 0) {
+        } else if (cat === 'bodyweight' && reps > 0) {
+          // Bodyweight: most reps at any load, and heaviest added weight when there was some.
+          if (wt > 0 && (!r.heaviest || wt > r.heaviest.weight)) {
+            if (r.heaviest) hit.add('weight');
+            r.heaviest = { weight: wt, reps, at: w.startedAt };
+          }
           if (!r.mostReps || reps > r.mostReps.reps) {
             if (r.mostReps) hit.add('reps');
             r.mostReps = { reps, at: w.startedAt };

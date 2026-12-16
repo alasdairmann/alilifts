@@ -32,7 +32,7 @@ export function ExerciseDetail({ id, onClose }: { id: string; onClose: () => voi
       </div>
       <div className="sheet-body">
         <div className="muted small">
-          {ex.bodyPart} · {CATEGORIES.find((c) => c.id === ex.category)?.label} · {h.length} workouts
+          {ex.bodyParts.join(', ') || 'No body part'} · {CATEGORIES.find((c) => c.id === ex.category)?.label} · {h.length} workouts
         </div>
         {ex.stickyNote && <div className="sticky">{ex.stickyNote}</div>}
         <div className="seg">

@@ -14,7 +14,7 @@ export function ImportReview({ text, onClose }: { text: string; onClose: () => v
       return e instanceof Error ? e : new Error(String(e));
     }
   }, [text, existingByName]);
-  const [edits, setEdits] = useState<Record<string, { category?: Category; bodyPart?: BodyPart }>>({});
+  const [edits, setEdits] = useState<Record<string, { category?: Category; bodyParts?: BodyPart[] }>>({});
   const [merge, setMerge] = useState<Record<string, boolean>>({});
   const names = useMemo(() => {
     if (result instanceof Error) return [];
@@ -168,7 +168,8 @@ export function ImportReview({ text, onClose }: { text: string; onClose: () => v
                         </option>
                       ))}
                     </select>
-                    <select aria-label={`${e.name} body part`} value={cur.bodyPart} onChange={(ev) => setEdits({ ...edits, [e.name]: { ...edits[e.name], bodyPart: ev.target.value as BodyPart } })}>
+                    <select aria-label={`${e.name} body part`} value={cur.bodyParts[0] ?? ''} onChange={(ev) => setEdits({ ...edits, [e.name]: { ...edits[e.name], bodyParts: [ev.target.value as BodyPart, ...cur.bodyParts.filter((p) => p !== ev.target.value).slice(1)] } })}>
+                      <option value="">Body part</option>
                       {BODY_PARTS.map((b) => (
                         <option key={b}>{b}</option>
                       ))}
