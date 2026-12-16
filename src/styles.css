@@ -127,7 +127,11 @@ input:focus, textarea:focus, select:focus { outline: 2px solid var(--accent); ou
 .sethead { font-weight: 700; font-size: 14px; padding: 4px 0; }
 .sethead > *, .setrow > * { text-align: center; }
 .sethead .prev, .setrow .prev { text-align: center; }
-.setrow-wrap { position: relative; overflow: hidden; border-radius: 8px; }
+.setrow-wrap { position: relative; overflow: hidden; border-radius: 8px; touch-action: pan-y; }
+.restbar { display: block; position: relative; width: 100%; height: 28px; margin: 4px 0; border-radius: 7px; background: var(--accent-soft); overflow: hidden; color: #fff; font-weight: 700; font-size: 15px; font-variant-numeric: tabular-nums; }
+.restbar .fill { position: absolute; inset: 0 auto 0 0; background: var(--accent); transition: width .25s linear; }
+.restbar span { position: relative; }
+.restline-gap { height: 6px; }
 .setrow-wrap .del { position: absolute; inset: 0 0 0 auto; width: 100%; background: var(--red); color: #fff; display: flex; justify-content: flex-end; align-items: center; padding-right: 20px; font-weight: 700; }
 .setrow { position: relative; background: var(--bg); padding: 4px 0; transition: background .15s; }
 .setrow.done { background: var(--green-soft); }
@@ -142,7 +146,7 @@ input:focus, textarea:focus, select:focus { outline: 2px solid var(--accent); ou
 .tick { height: 32px; border-radius: 7px; background: var(--field); display: flex; align-items: center; justify-content: center; }
 .tick.on { background: var(--green); color: #fff; }
 .tick svg { width: 18px; height: 18px; }
-.restline { display: flex; align-items: center; gap: 8px; margin: 2px 0; height: 20px; }
+.restline { background: var(--bg); display: flex; align-items: center; gap: 8px; padding: 2px 0; height: 24px; }
 .restline::before, .restline::after { content: ''; flex: 1; height: 2px; background: var(--accent-soft); }
 .restline button { color: var(--accent); font-weight: 600; font-size: 14px; font-variant-numeric: tabular-nums; }
 .restline.done::before, .restline.done::after { background: var(--green-soft); }

@@ -193,6 +193,7 @@ export function LiveWorkout({ w, onMinimise, onFinished }: { w: Workout; onMinim
         <div className="grabber" />
       </div>
       <Editor
+        onOpenTimer={() => setTimerOpen(true)}
         mode="live"
         value={w}
         onChange={(v) => void put('workouts', v)}

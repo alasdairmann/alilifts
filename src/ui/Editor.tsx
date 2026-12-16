@@ -5,8 +5,8 @@ import { useRef, useState, type ReactNode } from 'react';
 import { columnsFor, formatRest, formatSet, newSet, uid, type EntryExercise, type Exercise, type SetEntry, type SetType, type Template, type Workout } from '../shared/model';
 import { previousSets } from '../shared/stats';
 import { put, useStore } from '../store';
-import { startRest, unlockAudio } from '../timer';
-import { Menu, Prompt, RestPicker, type MenuItem } from './common';
+import { skipRest, startRest, unlockAudio, useRestTimer } from '../timer';
+import { Menu, Prompt, RestPicker, useTick, type MenuItem } from './common';
 import { ExerciseDetail } from './ExerciseDetail';
 import { ExercisePicker } from './ExercisePicker';
 import { IconCheck } from './icons';
@@ -23,11 +23,12 @@ interface Props<T extends Doc> {
   bar: ReactNode; // top bar, owned by the caller
   titleExtra?: ReactNode; // date and clock lines
   footer: ReactNode;
+  onOpenTimer?: () => void; // live mode: tapping a running rest bar opens the timer
 }
 
 const TAG_LABEL: Record<SetType, string> = { normal: '', warmup: 'W', drop: 'D', failure: 'F' };
 
-export function Editor<T extends Doc>({ mode, value, onChange, bar, titleExtra, footer }: Props<T>) {
+export function Editor<T extends Doc>({ mode, value, onChange, bar, titleExtra, footer, onOpenTimer }: Props<T>) {
   const { exercises } = useStore();
   const derived = useDerived();
   const [picker, setPicker] = useState<null | { replace?: string }>(null);
@@ -160,6 +161,7 @@ export function Editor<T extends Doc>({ mode, value, onChange, bar, titleExtra, 
                   onMenu={() => exerciseMenu(entry, ex)}
                   onRest={(title, v, done) => setRest({ title, value: v, done })}
                   onTag={(items) => setMenu({ title: 'Set type', items })}
+                  onOpenTimer={onOpenTimer}
                 />
               );
             })}
@@ -225,6 +227,7 @@ function ExerciseBlock({
   onMenu,
   onRest,
   onTag,
+  onOpenTimer,
 }: {
   entry: EntryExercise;
   ex: Exercise | undefined;
@@ -236,6 +239,7 @@ function ExerciseBlock({
   onMenu: () => void;
   onRest: (title: string, v: number, done: (s: number) => void) => void;
   onTag: (items: MenuItem[]) => void;
+  onOpenTimer?: () => void;
 }) {
   const { settings } = useStore();
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: entry.id });
@@ -247,7 +251,11 @@ function ExerciseBlock({
   const grid = `40px ${showPrev ? 'minmax(0,1.6fr) ' : ''}${cols.map(() => 'minmax(0,1fr)').join(' ')}${showTicks ? ' 44px' : ''}`;
 
   const setSet = (id: string, patch: Partial<SetEntry>) => onChange((e) => ({ ...e, sets: e.sets.map((s) => (s.id === id ? { ...s, ...patch } : s)) }));
-  const removeSet = (id: string) => onChange((e) => ({ ...e, sets: e.sets.filter((s) => s.id !== id) }));
+  const timer = useRestTimer();
+  const removeSet = (id: string) => {
+    if (timer?.setId === id) skipRest();
+    onChange((e) => ({ ...e, sets: e.sets.filter((s) => s.id !== id) }));
+  };
 
   // Number working sets 1..n; tagged sets show their letter instead.
   let n = 0;
@@ -339,7 +347,7 @@ function ExerciseBlock({
                           if (s.done) return setSet(s.id, { done: false, doneAt: undefined });
                           setSet(s.id, { ...fillFromPrev(s, prev?.[i]), done: true, doneAt: Date.now() });
                           if (mode === 'live') {
-                            startRest(s.restSeconds, ex?.name);
+                            startRest(s.restSeconds, ex?.name, s.id);
                             navigator.vibrate?.(15);
                           }
                         }}
@@ -349,14 +357,27 @@ function ExerciseBlock({
                     )}
                   </div>
                 </SwipeRow>
-                <div className={`restline${s.done && showTicks ? ' done' : ''}`}>
-                  <button
-                    aria-label={`Rest after set ${numbers[i]}`}
-                    onClick={() => onRest(`Rest after set ${numbers[i]}`, s.restSeconds, (v) => setSet(s.id, { restSeconds: v }))}
+                {mode === 'live' && timer?.setId === s.id ? (
+                  <RestBar endsAt={timer.endsAt} total={timer.total} onOpen={onOpenTimer} />
+                ) : s.restSeconds > 0 ? (
+                  <SwipeRow
+                    onDelete={() => {
+                      if (timer?.setId === s.id) skipRest();
+                      setSet(s.id, { restSeconds: 0 });
+                    }}
                   >
-                    {s.restSeconds ? formatRest(s.restSeconds) : 'Off'}
-                  </button>
-                </div>
+                    <div className={`restline${s.done && showTicks ? ' done' : ''}`}>
+                      <button
+                        aria-label={`Rest after set ${numbers[i]}`}
+                        onClick={() => onRest(`Rest after set ${numbers[i]}`, s.restSeconds, (v) => setSet(s.id, { restSeconds: v }))}
+                      >
+                        {formatRest(s.restSeconds)}
+                      </button>
+                    </div>
+                  </SwipeRow>
+                ) : (
+                  <div className="restline-gap" />
+                )}
               </div>
             ))}
           </div>
@@ -395,6 +416,18 @@ function fillFromPrev(s: SetEntry, p: SetEntry | undefined): SetEntry {
     distance: s.distance ?? p.distance,
     seconds: s.seconds ?? p.seconds,
   };
+}
+
+/** The rest row of the set just ticked: a bar that empties as the rest runs down. */
+function RestBar({ endsAt, total, onOpen }: { endsAt: number; total: number; onOpen?: () => void }) {
+  useTick(250, true);
+  const left = Math.max(0, Math.ceil((endsAt - Date.now()) / 1000));
+  return (
+    <button className="restbar" aria-label="Rest timer running" onClick={onOpen}>
+      <div className="fill" style={{ width: `${(left / total) * 100}%` }} />
+      <span>{formatRest(left)}</span>
+    </button>
+  );
 }
 
 /** Swipe left to reveal delete; a long swipe deletes. */

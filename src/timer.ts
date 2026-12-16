@@ -9,6 +9,7 @@ export interface RestTimer {
   endsAt: number;
   total: number;
   label?: string;
+  setId?: string; // the set whose rest this is, so its rest row can show the countdown
 }
 
 const KEY = 'alilifts.timer';
@@ -41,10 +42,10 @@ function set(t: RestTimer | null) {
 }
 if (timer) set(timer);
 
-export function startRest(seconds: number, label?: string) {
+export function startRest(seconds: number, label?: string, setId?: string) {
   unlockAudio();
   if (seconds <= 0) return set(null);
-  set({ endsAt: Date.now() + seconds * 1000, total: seconds, label });
+  set({ endsAt: Date.now() + seconds * 1000, total: seconds, label, setId });
 }
 export function adjustRest(delta: number) {
   if (!timer) return;
