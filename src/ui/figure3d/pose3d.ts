@@ -13,6 +13,7 @@ import { jointPos } from './anatomy';
 const DEG = Math.PI / 180;
 const HEAD_UP = 8;
 const X = new THREE.Vector3(1, 0, 0);
+const Y = new THREE.Vector3(0, 1, 0);
 const Z = new THREE.Vector3(0, 0, 1);
 const DOWN = new THREE.Vector3(0, -1, 0);
 const FWD = new THREE.Vector3(0, 0, 1);
@@ -53,7 +54,8 @@ function fromSide(p: SidePose): Orients {
     limbs['Ft' + s] = new THREE.Vector3(0, -Math.sin(f), Math.cos(f));
   });
   // the anatomy's rest head looks slightly down; lift it so an upright head reads as neutral
-  return { P: t, T: t.clone(), H: axisQ(X, (p.h ?? p.t) - HEAD_UP), elev: 0, limbs };
+  const T = t.clone().multiply(axisQ(Y, p.tw ?? 0));
+  return { P: t, T, H: axisQ(X, (p.h ?? p.t) - HEAD_UP).multiply(axisQ(Y, p.tw ?? 0)), elev: 0, limbs };
 }
 
 function fromFront(p: FrontPose): Orients {
@@ -62,7 +64,7 @@ function fromFront(p: FrontPose): Orients {
   const mx = back ? -1 : 1; // 2D x to world X
   const tilt = p.tilt ?? 0;
   const R = axisQ(Z, sg * (p.rot ?? 0));
-  const T = R.clone().multiply(axisQ(Z, sg * tilt));
+  const T = R.clone().multiply(axisQ(Z, sg * tilt)).multiply(axisQ(Y, p.tw ?? 0));
   const H = T.clone().multiply(axisQ(Z, sg * (p.head ?? 0))).multiply(axisQ(X, -HEAD_UP));
   const limbs: Record<string, THREE.Vector3> = {};
   const rot2 = (deg: number): [number, number] => [-Math.sin(deg * DEG), Math.cos(deg * DEG)];
@@ -85,7 +87,7 @@ function fromFront(p: FrontPose): Orients {
     limbs['S' + s] = world((l.f + tilt * m) * m, l.sf ?? 1, -1);
     limbs['Ft' + s] = FWD.clone().applyQuaternion(R);
   });
-  return { P: R, T, H, elev: p.elev ?? 0, limbs };
+  return { P: R.clone().multiply(axisQ(Y, p.pt ?? 0)), T, H, elev: p.elev ?? 0, limbs };
 }
 
 const tmpQ = new THREE.Quaternion();
