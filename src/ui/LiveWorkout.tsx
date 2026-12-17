@@ -6,6 +6,7 @@ import { getState, live, put, remove, useStore } from '../store';
 import { adjustRest, keepAwake, skipRest, startRest, useRestTimer } from '../timer';
 import { Dialog, RestPicker, Sheet, fmtDate, useTick, type DialogAction } from './common';
 import { Editor } from './Editor';
+import { attachSwipeDown } from './swipeDown';
 import { IconCal, IconClock, IconDown, IconTimer } from './icons';
 
 export function elapsed(w: Workout) {
@@ -98,7 +99,8 @@ export function LiveWorkout({ w, onMinimise, onFinished }: { w: Workout; onMinim
   const { templates, settings } = useStore();
   const [timerOpen, setTimerOpen] = useState(false);
   const [dlg, setDlg] = useState<null | { title: string; text?: string; actions: DialogAction[] }>(null);
-  const drag = useRef<number | null>(null);
+  const minimiseRef = useRef(onMinimise);
+  minimiseRef.current = onMinimise;
   useTick(1000);
 
   useEffect(() => {
@@ -204,14 +206,14 @@ export function LiveWorkout({ w, onMinimise, onFinished }: { w: Workout; onMinim
   return (
     <Sheet onClose={onMinimise}>
       <div
-        onTouchStart={(e) => (drag.current = e.touches[0].clientY)}
-        onTouchMove={(e) => {
-          if (drag.current != null && e.touches[0].clientY - drag.current > 70) {
-            drag.current = null;
-            onMinimise();
+        className="drag-zone"
+        ref={(el) => {
+          const sheet = el?.closest('.sheet') as HTMLElement | null;
+          if (sheet && !sheet.dataset.swipe) {
+            sheet.dataset.swipe = '1';
+            attachSwipeDown(sheet, () => minimiseRef.current());
           }
         }}
-        onTouchEnd={() => (drag.current = null)}
       >
         <div className="grabber" />
       </div>

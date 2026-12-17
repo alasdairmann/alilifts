@@ -9,6 +9,35 @@ import { IconDumbbell, IconGear, IconHistory, IconPlus } from './icons';
 import { LiveWorkout, elapsed } from './LiveWorkout';
 import { SettingsTab } from './SettingsTab';
 import { StartTab } from './StartTab';
+import { formatRest } from '../shared/model';
+import { useRestTimer } from '../timer';
+
+/** The minimised workout: tap it, or swipe it up, to get back in. */
+function MiniBar({ name, time, onOpen }: { name: string; time: string; onOpen: () => void }) {
+  const rest = useRestTimer();
+  const left = rest ? Math.max(0, Math.ceil((rest.endsAt - Date.now()) / 1000)) : 0;
+  let y0: number | null = null;
+  return (
+    <button
+      className="minibar"
+      onClick={onOpen}
+      onTouchStart={(e) => (y0 = e.touches[0].clientY)}
+      onTouchMove={(e) => {
+        if (y0 != null && y0 - e.touches[0].clientY > 30) {
+          y0 = null;
+          onOpen();
+        }
+      }}
+    >
+      <span className="grabber" />
+      <span className="mb-row">
+        <span className="t">{name}</span>
+        <span className="mb-time">{time}</span>
+      </span>
+      <span className="mb-sub">{left > 0 ? `Rest ${formatRest(left)}` : 'Workout in progress · tap to resume'}</span>
+    </button>
+  );
+}
 
 type Tab = 'history' | 'start' | 'exercises' | 'settings';
 
@@ -40,12 +69,7 @@ export function App() {
       {tab === 'settings' && <SettingsTab />}
 
       {active && !open && (
-        <button className="minibar" onClick={() => setOpen(true)}>
-          <span className="t">{active.name}</span>
-          <span className="muted" style={{ fontVariantNumeric: 'tabular-nums' }}>
-            {elapsed(active)}
-          </span>
-        </button>
+        <MiniBar name={active.name} time={elapsed(active)} onOpen={() => setOpen(true)} />
       )}
 
       <nav className="tabbar">

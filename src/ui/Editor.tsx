@@ -664,7 +664,8 @@ function SwipeRow({ children, onDelete }: { children: ReactNode; onDelete: () =>
     if (!st) return false;
     const mx = x - st.x;
     const my = y - st.y;
-    if (!st.locked && (Math.abs(mx) > 8 || Math.abs(my) > 8)) st.locked = Math.abs(mx) > Math.abs(my) ? 'x' : 'y';
+    // Only a clearly sideways swipe slides the row; anything else is a scroll.
+    if (!st.locked && (Math.abs(mx) > 10 || Math.abs(my) > 8)) st.locked = Math.abs(mx) > Math.abs(my) * 1.5 ? 'x' : 'y';
     if (st.locked === 'x') {
       moved.current = true;
       setDx(Math.min(0, st.base + mx * SWIPE_GAIN));
@@ -695,8 +696,16 @@ function SwipeRow({ children, onDelete }: { children: ReactNode; onDelete: () =>
         settle();
       }, 160);
     };
+    // While a row slides, the list doesn't scroll.
+    const onTouchMove = (e: TouchEvent) => {
+      if (start.current?.locked === 'x' && e.cancelable) e.preventDefault();
+    };
     el.addEventListener('wheel', onWheel, { passive: false });
-    return () => el.removeEventListener('wheel', onWheel);
+    el.addEventListener('touchmove', onTouchMove, { passive: false });
+    return () => {
+      el.removeEventListener('wheel', onWheel);
+      el.removeEventListener('touchmove', onTouchMove);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

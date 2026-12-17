@@ -39,7 +39,7 @@
   }
 }
 * { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); overscroll-behavior-y: none; overscroll-behavior-x: none; }
+html, body { margin: 0; height: 100%; overflow: hidden; touch-action: pan-y; background: var(--bg); color: var(--text); overscroll-behavior-y: none; overscroll-behavior-x: none; }
 body { font-size: 16px; }
 #root { height: 100%; }
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
@@ -88,7 +88,9 @@ input:focus, textarea:focus, select:focus { outline: 2px solid var(--accent); ou
 .sheet-head { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--line); min-height: 52px; }
 .sheet-head .title { flex: 1; text-align: center; font-weight: 700; }
 .sheet-body { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 12px 16px calc(24px + var(--safe-bottom)); }
-.grabber { width: 40px; height: 5px; border-radius: 3px; background: var(--line); margin: 6px auto 0; }
+.grabber { width: 40px; height: 5px; border-radius: 3px; background: var(--line); margin: 6px auto 0; display: block; }
+.drag-zone { padding: 4px 0 8px; margin-bottom: -8px; touch-action: none; cursor: grab; }
+.sheet .editor-bar { touch-action: none; }
 @keyframes up { from { transform: translateY(100%); } to { transform: none; } }
 @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
 
@@ -183,8 +185,12 @@ input:focus, textarea:focus, select:focus { outline: 2px solid var(--accent); ou
 .bigtimer .time { font-size: 72px; font-weight: 800; font-variant-numeric: tabular-nums; }
 .bigtimer .ring { width: 240px; height: 240px; }
 
-.minibar { position: fixed; left: 8px; right: 8px; bottom: calc(var(--tabbar) + var(--safe-bottom) + 8px); z-index: 20; background: var(--bg2); border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; display: flex; align-items: center; gap: 10px; box-shadow: 0 6px 20px rgba(0,0,0,.12); }
-.minibar .t { font-weight: 700; flex: 1; text-align: left; }
+.minibar { position: fixed; left: 8px; right: 8px; bottom: calc(var(--tabbar) + var(--safe-bottom) + 8px); z-index: 20; background: var(--bg2); border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line)); border-radius: 18px; padding: 6px 18px 14px; display: flex; flex-direction: column; align-items: stretch; gap: 4px; box-shadow: 0 8px 28px rgba(0,0,0,.35); text-align: left; animation: up .22s cubic-bezier(.2,.8,.2,1); }
+.minibar .grabber { margin: 0 auto 6px; }
+.minibar .mb-row { display: flex; align-items: baseline; gap: 10px; }
+.minibar .t { font-weight: 700; font-size: 18px; flex: 1; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.minibar .mb-time { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--accent); }
+.minibar .mb-sub { font-size: 13px; color: var(--muted); }
 
 /* history */
 .month { font-weight: 700; color: var(--muted); font-size: 13px; text-transform: uppercase; letter-spacing: .04em; margin: 20px 0 8px; }
@@ -291,3 +297,6 @@ table { width: 100%; border-collapse: collapse; }
 .picker-actions { display: flex; gap: 8px; }
 .records tr.rec-row { cursor: pointer; }
 .records tr.rec-row:active td { opacity: .6; }
+
+/* Lists only ever scroll up and down: no sideways drift on a diagonal swipe. */
+.page, .sheet-body, .editor-scroll, .dialog { overflow-x: hidden; touch-action: pan-y; }
