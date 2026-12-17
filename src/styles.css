@@ -289,3 +289,5 @@ table { width: 100%; border-collapse: collapse; }
 .exblock.merge-target { outline: 2px dashed var(--accent); outline-offset: 4px; border-radius: 10px; background: color-mix(in srgb, var(--accent) 10%, transparent); }
 .merge-hint { font-size: 12px; font-weight: 700; color: var(--accent); }
 .picker-actions { display: flex; gap: 8px; }
+.records tr.rec-row { cursor: pointer; }
+.records tr.rec-row:active td { opacity: .6; }
