@@ -85,6 +85,22 @@ export function SettingsTab() {
           </select>
         </label>
         <label>
+          <span style={{ flex: 1 }}>Volume</span>
+          <input
+            type="range"
+            min={0.1}
+            max={1}
+            step={0.05}
+            value={settings.timerVolume ?? 1}
+            style={{ width: 140 }}
+            onChange={(e) => void saveSettings({ timerVolume: +e.target.value })}
+            onPointerUp={(e) => {
+              unlockAudio();
+              playTimerSound(settings.timerSound, +(e.target as HTMLInputElement).value);
+            }}
+          />
+        </label>
+        <label>
           <span style={{ flex: 1 }}>Preview sound</span>
           <button
             className="btn sm"

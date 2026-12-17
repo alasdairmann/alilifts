@@ -17,6 +17,8 @@ export interface Settings {
   defaultRest: number;
   timerSound: TimerSoundId;
   soundOnSilent: boolean;
+  /** 0..1 */
+  timerVolume: number;
   timerVibrate: boolean;
   finishPrompt: boolean;
 }
@@ -32,6 +34,7 @@ export const DEFAULT_SETTINGS: Settings = {
   defaultRest: DEFAULT_REST,
   timerSound: 'chime',
   soundOnSilent: false,
+  timerVolume: 1,
   timerVibrate: true,
   finishPrompt: true,
 };

@@ -99,10 +99,10 @@ export const TIMER_SOUNDS: { id: TimerSoundId; label: string }[] = [
  * One struck note: a few sine partials with their own decays, which is what makes a
  * synthesised tone sound like a chime or a mallet rather than a beep.
  */
-function note(c: AudioContext, at: number, freq: number, partials: [ratio: number, gain: number, decay: number][], volume: number) {
+function note(c: AudioContext, dest: AudioNode, at: number, freq: number, partials: [ratio: number, gain: number, decay: number][], volume: number) {
   const out = c.createGain();
   out.gain.value = volume;
-  out.connect(c.destination);
+  out.connect(dest);
   for (const [ratio, gain, decay] of partials) {
     const o = c.createOscillator();
     const g = c.createGain();
@@ -122,30 +122,52 @@ const MARIMBA: [number, number, number][] = [[1, 1, 0.7], [4, 0.35, 0.18], [9.8,
 const WOOD: [number, number, number][] = [[1, 1, 0.09], [2.3, 0.5, 0.05], [4.1, 0.2, 0.03]];
 const BELL: [number, number, number][] = [[1, 1, 0.6], [2, 0.4, 0.4], [3, 0.2, 0.25]];
 
-export function playTimerSound(id: TimerSoundId) {
-  if (!ctx || id === 'off') return;
+/**
+ * Everything goes through a boost and then a limiter, so the sounds can be loud on a phone
+ * speaker without crackling when notes overlap.
+ */
+let master: GainNode | null = null;
+function output(c: AudioContext): GainNode {
+  if (!master) {
+    const limiter = c.createDynamicsCompressor();
+    limiter.threshold.value = -6;
+    limiter.knee.value = 4;
+    limiter.ratio.value = 12;
+    limiter.attack.value = 0.002;
+    limiter.release.value = 0.15;
+    master = c.createGain();
+    master.connect(limiter).connect(c.destination);
+  }
+  return master;
+}
+
+export function playTimerSound(id: TimerSoundId, volume = getState().settings.timerVolume ?? 1) {
+  if (!ctx || id === 'off' || volume <= 0) return;
   const c = ctx;
   const t = c.currentTime + 0.02;
+  const out = output(c);
+  // About 3.5 times as loud as before at full volume.
+  out.gain.setValueAtTime(3.5 * volume, c.currentTime);
   switch (id) {
     case 'chime':
-      note(c, t, 1318.5, CHIME, 0.22); // E6, one soft strike
+      note(c, out, t, 1318.5, CHIME, 0.22); // E6, one soft strike
       break;
     case 'marimba':
-      note(c, t, 523.25, MARIMBA, 0.45); // C5
-      note(c, t + 0.16, 783.99, MARIMBA, 0.4); // G5
+      note(c, out, t, 523.25, MARIMBA, 0.45); // C5
+      note(c, out, t + 0.16, 783.99, MARIMBA, 0.4); // G5
       break;
     case 'woodblock':
-      note(c, t, 880, WOOD, 0.5);
-      note(c, t + 0.14, 880, WOOD, 0.4);
+      note(c, out, t, 880, WOOD, 0.5);
+      note(c, out, t + 0.14, 880, WOOD, 0.4);
       break;
     case 'rising':
-      note(c, t, 523.25, CHIME, 0.15);
-      note(c, t + 0.18, 659.25, CHIME, 0.15);
-      note(c, t + 0.36, 783.99, CHIME, 0.18);
+      note(c, out, t, 523.25, CHIME, 0.15);
+      note(c, out, t + 0.18, 659.25, CHIME, 0.15);
+      note(c, out, t + 0.36, 783.99, CHIME, 0.18);
       break;
     case 'bell':
-      note(c, t, 1760, BELL, 0.35);
-      note(c, t + 0.28, 1760, BELL, 0.35);
+      note(c, out, t, 1760, BELL, 0.35);
+      note(c, out, t + 0.28, 1760, BELL, 0.35);
       break;
   }
 }
