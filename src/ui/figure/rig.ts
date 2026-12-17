@@ -165,6 +165,7 @@ export type Joint = string;
 export interface SidePose {
   view: 'side';
   t: number; // torso lean
+  tw?: number; // torso twist about the spine, positive turns the chest to the body's left (3D only)
   h?: number; // head angle (defaults to the torso's)
   ua: [number, number]; // upper arm [near, far]
   fa: [number, number]; // forearm
@@ -188,6 +189,8 @@ export interface LimbF {
 export interface FrontPose {
   view: 'front' | 'back';
   tilt?: number; // torso lean sideways
+  tw?: number; // torso twist about the spine, positive turns the chest to the body's left (3D only)
+  pt?: number; // pelvis twist under a still chest, same sign (3D only)
   rot?: number; // whole-body rotation (e.g. lying on the side)
   elev?: number; // shoulder shrug 0..1
   head?: number; // head tilt
@@ -367,7 +370,7 @@ function lerp(a: number, b: number, k: number) {
 const ONE = new Set(['su', 'sf']);
 const ONES = new Set(['us', 'fs']);
 const ZEROS = new Set(['ft']);
-const ZERO = new Set(['tilt', 'rot', 'head', 'elev']);
+const ZERO = new Set(['tilt', 'rot', 'head', 'elev', 'tw', 'pt']);
 /** The value a pose means when it leaves a key out (see the pose interfaces). */
 function fallback(o: Record<string, unknown>, key: string, other: unknown): unknown {
   if (ONE.has(key)) return 1;

@@ -250,9 +250,10 @@ function split(props: Prop[], deep: boolean): Pattern {
 function windmill(): Pattern {
   const base = back({ arm: { u: 162, f: 172 }, anchor: ['handL', -22, -205] });
   const n = 8;
-  const axis = [0, 0.5, 0.866];
-  const e2 = [0, 0.866, -0.5];
-  const c = (38 * Math.PI) / 180;
+  // cone axis 15 degrees above level, so the top of the circle stays clear of the chest
+  const axis = [0, 0.26, 0.966];
+  const e2 = [0, 0.966, -0.26];
+  const c = (34 * Math.PI) / 180;
   const extra = Array.from({ length: n }, (_, i) => {
     const f = (i / n) * Math.PI * 2;
     const d: [number, number, number] = [0, 1, 2].map(
@@ -260,7 +261,9 @@ function windmill(): Pattern {
     ) as [number, number, number];
     return { dir: { ThL: d, ThR: d, SL: d, SR: d } };
   });
-  return { loop: true, dur: 4, az: 35, frames: extra.map(() => base), extra, props: [bar(-205, -45, 45)] };
+  // the hips turn toward the side the legs swing to, under a still chest
+  const frames = extra.map((_, i) => ({ ...base, pt: Math.round(35 * Math.cos((i / n) * Math.PI * 2)) }));
+  return { loop: true, dur: 4, az: 35, frames, extra, props: [bar(-205, -45, 45)] };
 }
 
 // ---- the patterns ----
@@ -735,23 +738,25 @@ export const PATTERNS: Record<string, Pattern> = {
     floor: 0,
     frames: [
       side({ t: -90, h: -80, ua: [-150, -150], fa: [40, 40], th: [140, 140], sh: [30, 30], ft: [-10, -10], anchor: ['hip', 0, -9] }),
-      side({ t: -50, h: -30, ua: [-150, -150], fa: [40, 40], th: [140, 140], sh: [30, 30], ft: [-10, -10], anchor: ['hip', 0, -9] }),
+      side({ t: -62, h: -45, tw: -35, ua: [-150, -150], fa: [40, 40], th: [140, 140], sh: [30, 30], ft: [-10, -10], anchor: ['hip', 0, -9] }),
     ],
   },
   'cross-crunch': {
     floor: 0,
     frames: [
-      side({ t: -90, h: -80, ua: [-150, -150], fa: [40, 40], th: [140, 90], sh: [30, 90], ft: [-10, -90], anchor: ['hip', 0, -9] }),
-      side({ t: -50, h: -30, ua: [-150, -150], fa: [40, 40], th: [170, 90], sh: [80, 90], ft: [-60, -90], anchor: ['hip', 0, -9] }),
+      side({ t: -90, h: -80, ua: [-150, -150], fa: [40, 40], th: [140, 140], sh: [30, 30], ft: [-10, -10], anchor: ['hip', 0, -9] }),
+      side({ t: -62, h: -45, tw: 35, ua: [-150, -150], fa: [40, 40], th: [170, 140], sh: [80, 30], ft: [-60, -10], anchor: ['hip', 0, -9] }),
     ],
   },
   woodchop: {
     floor: 0,
     frames: [
-      front({ tilt: 14, arm: [{ u: -136, f: -136 }, { u: 167, f: 167 }], leg: { u: 12, f: 8 }, anchor: ['ankleL', -18, -5] }),
-      front({ tilt: -18, arm: [{ u: 14, f: 12 }, { u: -58, f: -58 }], leg: { u: 12, f: 8 }, anchor: ['ankleL', -18, -5] }),
+      front({ tilt: 8, tw: 35, arm: [{ u: -136, f: -136 }, { u: -193, f: -193 }], leg: { u: 12, f: 8 }, anchor: ['ankleL', -18, -5] }),
+      // passing in front of the chest, both hands together on the handle
+      front({ tilt: 0, tw: 0, arm: { u: -60, su: 0.3, f: -60, sf: 0.3 }, leg: { u: 12, f: 8 }, anchor: ['ankleL', -18, -5] }),
+      front({ tilt: -10, tw: -35, arm: [{ u: 14, f: 12 }, { u: -58, f: -58 }], leg: { u: 12, f: 8 }, anchor: ['ankleL', -18, -5] }),
     ],
-    props: [cable('handR', [60, -170]), pulley(60, -170), grip('handR')],
+    props: [{ ...cable('handR', [60, -170]), front: true }, pulley(60, -170), grip('handR')],
   },
   // Hanging windshield wipers in a full circle: straight legs raised, tracing a cone.
   windmill: windmill(),
