@@ -8,6 +8,8 @@ import { applyPose, map2D, mapJoint, type Extra3D } from './pose3d';
 type View = 'side' | 'front' | 'back';
 
 export interface Pattern3D extends Pattern {
+  /** finger curl per hand for the rendered guides (0 open, 1 gripping); worked out from props if absent */
+  grip?: { L?: number; R?: number };
   /** camera angle around the figure, degrees from straight in front towards its left */
   az?: number;
   /** per-frame 3D overrides, same length as frames */
@@ -64,6 +66,10 @@ export function buildProps(props: Prop[], view: View, mats: Mats, scene: THREE.G
   const v = { view };
   const pt = (r: Ref, fig: Figure): THREE.Vector3 =>
     typeof r === 'string' ? fig.joint(mapJoint(v, r)) : map2D(v, r[0], r[1]);
+  const handBone = (r: Ref): 'L' | 'R' | null => {
+    if (typeof r !== 'string' || !/^hand[NFLR]$/.test(r)) return null;
+    return mapJoint(v, r).slice(-1) as 'L' | 'R';
+  };
   const deep = (w: number, h: number) => (Math.min(w, h) <= 7 && Math.max(w, h) >= 14 ? 36 : 5);
   for (const p of props) {
     switch (p.k) {
@@ -107,7 +113,15 @@ export function buildProps(props: Prop[], view: View, mats: Mats, scene: THREE.G
         const g = dumbbell(mats);
         if (view !== 'side') g.rotation.y = Math.PI / 2;
         scene.add(g);
-        live.push({ obj: g, update: (fig) => g.position.copy(pt(p.at, fig)) });
+        const hand = handBone(p.at);
+        live.push({
+          obj: g,
+          update: (fig) => {
+            g.position.copy(pt(p.at, fig));
+            // held across the palm: the handle follows the hand's side-to-side axis
+            if (hand) fig.bones.N[hand].getWorldQuaternion(g.quaternion);
+          },
+        });
         break;
       }
       case 'plate': {
@@ -134,11 +148,20 @@ export function buildProps(props: Prop[], view: View, mats: Mats, scene: THREE.G
         break;
       }
       case 'grip': {
+        const g = new THREE.Group();
         const m = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 12, 10), mats.kitDark);
-        if (view === 'side') m.rotation.z = Math.PI / 2;
-        else m.rotation.x = Math.PI / 2;
-        scene.add(m);
-        live.push({ obj: m, update: (fig) => m.position.copy(pt(p.at, fig)) });
+        m.rotation.z = Math.PI / 2;
+        g.add(m);
+        if (view === 'side') g.rotation.y = Math.PI / 2;
+        scene.add(g);
+        const hand = handBone(p.at);
+        live.push({
+          obj: g,
+          update: (fig) => {
+            g.position.copy(pt(p.at, fig));
+            if (hand) fig.bones.N[hand].getWorldQuaternion(g.quaternion);
+          },
+        });
         break;
       }
       case 'dipbars': {

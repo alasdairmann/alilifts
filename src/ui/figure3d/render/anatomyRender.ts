@@ -2,7 +2,7 @@
 //
 // It takes the real BodyParts3D / Z-Anatomy muscle and bone meshes (CC BY-SA), skins them
 // to the simple pose rig in ../anatomy.ts, and draws them as a textbook illustration:
-// pale grey muscles with fibre strokes, dark outlines, dark shorts, and the worked
+// pale grey muscles with fibre strokes, dark outlines, and the worked
 // muscles in red. The frames it makes are saved as looping WebP files that the app shows;
 // the meshes themselves never ship.
 
@@ -11,7 +11,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { ConvexGeometry } from 'three/examples/jsm/geometries/ConvexGeometry.js';
 import type { BodyPart } from '../../../shared/model';
 import { buildFigure, makeMaterials, type Bones, type Figure, type Mats } from '../anatomy';
-import { applyPose } from '../pose3d';
+import { applyPose, mapJoint } from '../pose3d';
 import { buildProps, frameAt, type Live, type Pattern3D } from '../Figure3D';
 
 type V3 = THREE.Vector3;
@@ -108,10 +108,11 @@ function segDist(p: V3, a: V3, b: V3): number {
 // ---------- shaders ----------
 
 const VERT = /* glsl */ `
-attribute vec3 aRest; attribute vec3 aAxis; attribute vec3 aCentre; attribute float aTone; attribute float aShorts; attribute float aPull;
-varying vec3 vN; varying vec3 vRest; varying vec3 vAxis; varying vec3 vCentre; varying float vTone; varying float vShorts;
+attribute vec3 aRest; attribute vec3 aAxis; attribute vec3 aCentre; attribute float aTone; attribute float aZone; attribute float aPull; attribute float aShade;
+varying vec3 vN; varying vec3 vRest; varying vec3 vAxis; varying vec3 vCentre; varying float vTone; varying float vZone; varying float vShade;
 void main(){
-  vN = normalize(normalMatrix * normal); vRest = aRest; vAxis = aAxis; vCentre = aCentre; vTone = aTone; vShorts = aShorts;
+  vShade = aShade; vZone = aZone;
+  vN = normalize(normalMatrix * normal); vRest = aRest; vAxis = aAxis; vCentre = aCentre; vTone = aTone;
   vec4 mv = modelViewMatrix * vec4(position, 1.);
   // worked muscles and the six-pack win over the thin sheets that lie on them
   mv.z += aPull + (aTone > 0.25 && aTone < 1.5 ? 0.5 : 0.);
@@ -120,7 +121,7 @@ void main(){
 
 // tone: 0 muscle, 1 worked (red), 0.5 helper (light red), 2 bone, 3 tendon
 const FRAG = /* glsl */ `
-varying vec3 vN; varying vec3 vRest; varying vec3 vAxis; varying vec3 vCentre; varying float vTone; varying float vShorts;
+varying vec3 vN; varying vec3 vRest; varying vec3 vAxis; varying vec3 vCentre; varying float vTone; varying float vZone; varying float vShade;
 uniform float DBG;
 float h1(float x){ return fract(sin(x*12.9898)*43758.5453); }
 void main(){
@@ -133,8 +134,8 @@ void main(){
   if (vTone > 3.5) base = vec3(0.88);
   else if (vTone > 2.5) base = vec3(0.95, 0.94, 0.90);
   else if (vTone > 1.5) base = vec3(0.86, 0.85, 0.82);
-  else if (vTone > 0.75) base = vec3(0.86, 0.20, 0.13);
-  else if (vTone > 0.25) base = vec3(0.95, 0.55, 0.45);
+  else if (vTone > 0.75) base = vec3(0.86, 0.20, 0.13) * vShade;
+  else if (vTone > 0.25) base = vec3(0.95, 0.55, 0.45) * (0.5 + 0.5 * vShade);
   // fibre strokes: lines of constant angle around the muscle's long axis, in rest space so
   // they stay on the muscle as it moves
   float fib = 1.;
@@ -150,9 +151,19 @@ void main(){
     fib = 1. - (1. - smoothstep(0., .28, f)) * (0.25 + 0.75*j) * dash;
   }
   vec3 col = base * sh * mix(0.66, 1., fib);
-  if (vShorts > 0.5 && DBG < 0.5) col = vec3(0.23) * (0.7 + 0.45*key) ;
-  if (DBG > 1.5) col = n*0.5+0.5;
-  col *= 1. - 0.42*rim;
+  bool red = vTone > 0.25 && vTone < 1.5;
+  if (red && vZone >= 0.) {
+    // upper, middle and lower lat fibres in three shades with a dark seam between them
+    float z = min(floor(vZone), 2.);
+    col *= 0.9 + 0.09 * z;
+    float d = min(abs(vZone - 1.), abs(vZone - 2.));
+    col *= mix(0.62, 1., smoothstep(0.02, 0.07, d));
+  }
+  // the spine: a dark groove down the middle of the back and front, so the two sides read apart
+  if (red && vRest.y > -4. && vRest.y < 58.) col *= mix(0.62, 1., smoothstep(0.4, 1.6, abs(vRest.x)));
+  if (DBG > 1.5 && DBG < 2.5) col = n*0.5+0.5;
+  // worked muscles get a darker edge so neighbouring parts and the two sides read apart
+  col *= 1. - (red ? 0.62 : 0.42)*rim;
   gl_FragColor = vec4(col, 1.);
 }`;
 
@@ -182,7 +193,8 @@ export interface Body {
   mesh: THREE.Mesh;
   outline: THREE.Mesh;
   setParts(parts: BodyPart[]): void;
-  pose(bones: Bones): void;
+  /** curl: how far the fingers close round a handle, per hand, 0 open to 1 gripping */
+  pose(bones: Bones, curl?: { L: number; R: number }): void;
 }
 
 export async function loadBody(base: string): Promise<Body> {
@@ -254,7 +266,7 @@ export async function loadBody(base: string): Promise<Body> {
     const m = o as THREE.Mesh;
     if (!m.isMesh) return;
     const name = (m.name || m.parent?.name || '').replace(/_/g, ' ');
-    if (/arytenoid|cricothyroid|crico|thyro|levator palpebrae|diaphragm|innermost intercostal|anal|tongue|pharyn|laryn/.test(name)) return;
+    if (/arytenoid|cricothyroid|crico|thyro|levator palpebrae|diaphragm|innermost intercostal|anal|tongue|pharyn|laryn|bulbospongiosus|ischiocavernosus|perine|sphincter|levator ani|coccygeus|cremaster|urethr/.test(name)) return;
     const tendon = /fascia|tract|tendon|ligament|retinac|membrane/.test(name);
     parts.push({ name, geo: m.geometry, tone: tendon ? 3 : 0 });
   });
@@ -262,6 +274,8 @@ export async function loadBody(base: string): Promise<Body> {
     const m = o as THREE.Mesh;
     if (!m.isMesh) return;
     const name = (m.name || m.parent?.name || '').replace(/_/g, ' ');
+    // long bones and the spine sit just under the muscles and poke through when limbs bend
+    if (/femur|tibia|fibula|patella|humerus|radius|ulna|vertebra|sacrum|coccyx|atlas|axis/.test(name)) return;
     parts.push({ name, geo: m.geometry, tone: 2 });
   });
 
@@ -351,8 +365,11 @@ export async function loadBody(base: string): Promise<Body> {
   const axis = new Float32Array(total * 3);
   const centre = new Float32Array(total * 3);
   const tone = new Float32Array(total);
-  const shorts = new Float32Array(total);
+  // lats: 0 (lowest fibres) to 3 (highest), so the upper, middle and lower parts can be
+  // told apart; -1 elsewhere
+  const zone = new Float32Array(total).fill(-1);
   const pull = new Float32Array(total);
+  const shade = new Float32Array(total);
   const index = new Uint32Array(totalIdx);
   const bi = new Uint8Array(total * 3);
   const bw = new Float32Array(total * 3);
@@ -404,8 +421,36 @@ export async function loadBody(base: string): Promise<Body> {
       if (/hip bone|sacrum|coccyx|lumbar/.test(nm)) rigid = 'P';
       if (/skull|frontal|parietal|occipital|temporal|mandible|maxilla|zygomatic|nasal|sphenoid|ethmoid|atlas|axis|vomer|lacrimal|palatine|hyoid/.test(nm)) rigid = 'H';
     }
+    // lat fibres fan out from the insertion on the humerus to the spine and pelvis, so the
+    // parts are bands of fibre angle around that insertion: near flat at the top, steep at
+    // the bottom
+    const lat = /latissimus/.test(part.name);
+    const ang = new Float32Array(lat ? n : 0);
+    let aLo = Infinity;
+    let aHi = -Infinity;
+    if (lat) {
+      let mx = 0;
+      for (let i = 0; i < n; i++) mx = Math.max(mx, Math.abs(pos.getX(i)));
+      let ix = 0, iz = 0, k = 0;
+      for (let i = 0; i < n; i++)
+        if (Math.abs(pos.getX(i)) > mx - 20) {
+          ix += Math.abs(pos.getX(i));
+          iz += pos.getZ(i);
+          k++;
+        }
+      ix /= k;
+      iz /= k;
+      for (let i = 0; i < n; i++) {
+        ang[i] = Math.atan2(iz - pos.getZ(i), ix - Math.abs(pos.getX(i)));
+        if (ix - Math.abs(pos.getX(i)) > 40) {
+          aLo = Math.min(aLo, ang[i]);
+          aHi = Math.max(aHi, ang[i]);
+        }
+      }
+    }
     for (let i = 0; i < n; i++) {
       const vi = at + i;
+      if (lat) zone[vi] = Math.max(0, Math.min(2.999, (3 * (aHi - ang[i])) / (aHi - aLo)));
       toRig(pos.getX(i), pos.getY(i), pos.getZ(i), p).sub(hipC);
       rest.set([p.x, p.y, p.z], vi * 3);
       if (nor) {
@@ -415,7 +460,9 @@ export async function loadBody(base: string): Promise<Body> {
       axis.set([ax.x, ax.y, ax.z], vi * 3);
       centre.set([c.x, c.y, c.z], vi * 3);
       tone[vi] = part.tone;
-      pull[vi] = /rectus abdominis/.test(part.name) ? 0.9 : 0;
+      pull[vi] = /rectus abdominis/.test(part.name) ? 0.9 : /posterior layer of thoracolumbar fascia/.test(part.name) ? 1.0 : 0;
+      // each muscle part a slightly different red, the right side a little darker
+      shade[vi] = (c.x < 0 ? 0.9 : 1.0) * (0.9 + 0.2 * (((pi * 2654435761) >>> 0) % 1000) / 1000);
       partOf[vi] = pi;
       // skin weights
       let bones: BoneId[];
@@ -462,9 +509,6 @@ export async function loadBody(base: string): Promise<Body> {
         const order = bones.map((b, k) => [b, ws[k]] as [BoneId, number]).sort((a, b) => b[1] - a[1]).slice(0, 3);
         bones = order.map((o) => o[0]);
         ws = order.map((o) => o[1]);
-        // shorts: pelvis and upper thighs
-        const sk = kind(near);
-        if ((sk === 'P' || sk === 'Th' || sk === 'T') && p.y < 7 && p.y > -15 - Math.abs(p.x) * 0.1 && part.tone !== 2) shorts[vi] = 1;
       }
       const sum = ws.reduce((a, b) => a + b, 0);
       for (let k = 0; k < 3; k++) {
@@ -483,6 +527,65 @@ export async function loadBody(base: string): Promise<Body> {
     at += n;
   });
 
+  // ---- fingers: a bend around the knuckles, toward the palm ----
+  const hand = (['L', 'R'] as const).map((sd) => {
+    const K = J['hand' + sd].clone();
+    const d = K.clone().sub(J['wrist' + sd]).normalize();
+    const n = v3(0, 0, 1).addScaledVector(d, -d.z).normalize(); // palms face forward at rest
+    const l = d.clone().cross(n);
+    const idx: number[] = [];
+    const nIdx = BONES.indexOf(('N' + sd) as BoneId);
+    for (let v = 0; v < total; v++) {
+      if (bi[v * 3] !== nIdx || bw[v * 3] < 0.5) continue;
+      if (/thumb|pollicis|first metacarpal|trapezium|scaphoid/.test(parts[partOf[v]].name)) continue;
+      const u = (rest[v * 3] - K.x) * d.x + (rest[v * 3 + 1] - K.y) * d.y + (rest[v * 3 + 2] - K.z) * d.z;
+      if (u > -1.5) idx.push(v);
+    }
+    return { K, d, n, l, idx: Uint32Array.from(idx) };
+  });
+  const restW = rest.slice();
+  const restNW = restN.slice();
+  const FINGER = 9;
+  function curlHands(curl: { L: number; R: number }) {
+    hand.forEach((h, k) => {
+      const c = (k === 0 ? curl.L : curl.R) * 3.3; // radians at the fingertips when gripping
+      const R = c > 1e-3 ? FINGER / c : 0;
+      for (const v of h.idx) {
+        const rx = rest[v * 3] - h.K.x, ry = rest[v * 3 + 1] - h.K.y, rz = rest[v * 3 + 2] - h.K.z;
+        let u = rx * h.d.x + ry * h.d.y + rz * h.d.z;
+        const vv = rx * h.n.x + ry * h.n.y + rz * h.n.z;
+        const w = rx * h.l.x + ry * h.l.y + rz * h.l.z;
+        // ease in over the knuckle so the palm doesn't crease
+        const u0 = Math.max(0, u + 1.5);
+        let pu = u, pv = vv, th = 0;
+        if (c > 1e-3 && u0 > 0) {
+          const along = Math.min(u0, FINGER);
+          th = (c * along) / FINGER;
+          pu = (R - vv) * Math.sin(th) - 1.5;
+          pv = R - (R - vv) * Math.cos(th);
+          if (u0 > FINGER) {
+            pu += (u0 - FINGER) * Math.cos(th);
+            pv += (u0 - FINGER) * Math.sin(th);
+          }
+        }
+        u = pu;
+        restW[v * 3] = h.K.x + u * h.d.x + pv * h.n.x + w * h.l.x;
+        restW[v * 3 + 1] = h.K.y + u * h.d.y + pv * h.n.y + w * h.l.y;
+        restW[v * 3 + 2] = h.K.z + u * h.d.z + pv * h.n.z + w * h.l.z;
+        // turn the normal by the same angle about the knuckle axis
+        const nx = restN[v * 3], ny = restN[v * 3 + 1], nz = restN[v * 3 + 2];
+        const nd = nx * h.d.x + ny * h.d.y + nz * h.d.z;
+        const nn = nx * h.n.x + ny * h.n.y + nz * h.n.z;
+        const nl = nx * h.l.x + ny * h.l.y + nz * h.l.z;
+        const cs = Math.cos(th), sn = Math.sin(th);
+        const d2 = nd * cs - nn * sn, n2 = nd * sn + nn * cs;
+        restNW[v * 3] = d2 * h.d.x + n2 * h.n.x + nl * h.l.x;
+        restNW[v * 3 + 1] = d2 * h.d.y + n2 * h.n.y + nl * h.l.y;
+        restNW[v * 3 + 2] = d2 * h.d.z + n2 * h.n.z + nl * h.l.z;
+      }
+    });
+  }
+
   const geo = new THREE.BufferGeometry();
   const position = new THREE.BufferAttribute(rest.slice(), 3);
   const normal = new THREE.BufferAttribute(restN.slice(), 3);
@@ -493,8 +596,9 @@ export async function loadBody(base: string): Promise<Body> {
   geo.setAttribute('aCentre', new THREE.BufferAttribute(centre, 3));
   const toneAttr = new THREE.BufferAttribute(tone, 1);
   geo.setAttribute('aTone', toneAttr);
-  geo.setAttribute('aShorts', new THREE.BufferAttribute(shorts, 1));
+  geo.setAttribute('aZone', new THREE.BufferAttribute(zone, 1));
   geo.setAttribute('aPull', new THREE.BufferAttribute(pull, 1));
+  geo.setAttribute('aShade', new THREE.BufferAttribute(shade, 1));
   geo.setIndex(new THREE.BufferAttribute(index, 1));
   const mesh = new THREE.Mesh(geo, new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { DBG: { value: Number(new URLSearchParams(location.search).get('dbg') ?? 0) } } }));
   const outline = new THREE.Mesh(geo, outlineMat(0.32));
@@ -517,7 +621,8 @@ export async function loadBody(base: string): Promise<Body> {
   const q = new THREE.Quaternion();
   const wp = v3();
   const tmp = new THREE.Matrix4();
-  function pose(b: Bones) {
+  function pose(b: Bones, curl = { L: 0.15, R: 0.15 }) {
+    curlHands(curl);
     const obj: Record<BoneId, THREE.Object3D> = {
       P: b.P,
       T: b.T,
@@ -553,12 +658,12 @@ export async function loadBody(base: string): Promise<Body> {
     const e = M.map((m) => m.elements);
     const r = R.map((m) => m.elements);
     for (let v = 0; v < total; v++) {
-      const x = rest[v * 3];
-      const y = rest[v * 3 + 1];
-      const z = rest[v * 3 + 2];
-      const nx = restN[v * 3];
-      const ny = restN[v * 3 + 1];
-      const nz = restN[v * 3 + 2];
+      const x = restW[v * 3];
+      const y = restW[v * 3 + 1];
+      const z = restW[v * 3 + 2];
+      const nx = restNW[v * 3];
+      const ny = restNW[v * 3 + 1];
+      const nz = restNW[v * 3 + 2];
       let ox = 0, oy = 0, oz = 0, mx = 0, my = 0, mz = 0;
       for (let k = 0; k < 3; k++) {
         const w = bw[v * 3 + k];
@@ -638,6 +743,24 @@ export function createGuideStage(renderer: THREE.WebGLRenderer, body: Body, patt
   addOutlines();
   body.setParts(parts);
   scene.add(body.mesh, body.outline);
+  // which hands hold something
+  const view0 = { view: pattern.frames[0].view } as { view: 'side' | 'front' | 'back' };
+  const curl = { L: 0.15, R: 0.15 };
+  const grab = (r: unknown) => {
+    if (typeof r !== 'string') return;
+    if (r === 'handMid') curl.L = curl.R = 1;
+    else if (/^hand[NFLR]$/.test(r)) curl[mapJoint(view0, r).slice(-1) as 'L' | 'R'] = 1;
+  };
+  for (const pr of pattern.props ?? []) {
+    const q = pr as { k: string; at?: unknown; from?: unknown; to?: unknown; fill?: boolean };
+    if (q.k === 'db' || q.k === 'grip' || q.k === 'plate') grab(q.at);
+    if (q.k === 'line') {
+      grab(q.from);
+      grab(q.to);
+    }
+    if ((q.k === 'path' && !q.fill) || q.k === 'dipbars') curl.L = curl.R = 1;
+  }
+  if (pattern.grip) Object.assign(curl, pattern.grip);
 
   // camera: fit around the joints of the whole rep
   const pts: V3[] = [];
@@ -655,7 +778,7 @@ export function createGuideStage(renderer: THREE.WebGLRenderer, body: Body, patt
   // look down more on lying and bent-over movements so the trunk isn't seen edge-on
   const f0 = pattern.frames[0] as { view: string; t?: number; rot?: number };
   const lean = Math.abs(f0.view === 'side' ? (f0.t ?? 0) : (f0.rot ?? 0));
-  const el = lean > 50 ? 34 : 18;
+  const el = lean > 50 ? 26 : 18;
   function place() {
     const a = (az * Math.PI) / 180;
     const e = (el * Math.PI) / 180;
@@ -691,7 +814,7 @@ export function createGuideStage(renderer: THREE.WebGLRenderer, body: Body, patt
     fig.update();
     for (const l of live) l.update(fig);
     addOutlines();
-    body.pose(fig.bones);
+    body.pose(fig.bones, curl);
     renderer.render(scene, cam);
   }
 
@@ -714,7 +837,7 @@ export function createGuideStage(renderer: THREE.WebGLRenderer, body: Body, patt
       for (const f of posed) {
         applyPose(fig.bones, f.pose, f.extra);
         fig.update();
-        body.pose(fig.bones);
+        body.pose(fig.bones, curl);
         renderer.render(scene, cam);
         renderer.readRenderTargetPixels(rt, 0, 0, RW, RH, buf);
         for (let i = 0; i < buf.length; i += 4) {

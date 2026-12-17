@@ -171,6 +171,25 @@ function faceRow(props: Prop[]): Pattern {
   };
 }
 
+// ATG split squat: both feet stay planted (front ankle fixed, rear foot on its toes 88 cm
+// behind). Keyframes are solved with two-bone IK so neither foot slides: the front knee
+// travels past the toes until the hamstring meets the calf, the rear knee drops to just
+// above the floor. Thigh 44, shin 38.9 (the 3D rig's lengths).
+function atgSplit(props: Prop[]): Pattern {
+  return {
+    floor: 0,
+    dur: 3.6,
+    frames: [
+      side({ t: 4, ua: [-2, 2], us: [0.97, 0.97], fa: [0, 3], fs: [0.97, 0.97], th: [25.6, -39.2], sh: [16.4, -40.8], ft: [0, 55] }),
+      side({ t: 7, ua: [-2, 2], us: [0.97, 0.97], fa: [0, 3], fs: [0.97, 0.97], th: [56.3, -43.4], sh: [-16.6, -56], ft: [0, 55] }),
+      side({ t: 10, ua: [-2, 2], us: [0.97, 0.97], fa: [0, 3], fs: [0.97, 0.97], th: [72, -40.2], sh: [-32.4, -82.9], ft: [0, 55] }),
+      side({ t: 13, ua: [-2, 2], us: [0.97, 0.97], fa: [0, 3], fs: [0.97, 0.97], th: [83.3, -46.9], sh: [-42.8, -96.6], ft: [0, 55] }),
+      side({ t: 15, ua: [-2, 2], us: [0.97, 0.97], fa: [0, 3], fs: [0.97, 0.97], th: [89.9, -52.8], sh: [-48.2, -102.8], ft: [0, 55] }),
+    ],
+    props,
+  };
+}
+
 function split(props: Prop[], deep: boolean): Pattern {
   return {
     floor: 0,
@@ -227,7 +246,7 @@ export const PATTERNS: Record<string, Pattern> = {
   'bench-press-db': {
     floor: 0,
     frames: [
-      side({ t: -90, ua: [180, 180], us: [-0.32, -0.32], fa: [180, 180], th: [80, 80], sh: [0, 0], ft: [0, 0], anchor: ['hip', 10, -57] }),
+      side({ t: -90, ua: [225, 225], us: [-0.45, -0.45], fa: [180, 180], th: [80, 80], sh: [0, 0], ft: [0, 0], anchor: ['hip', 10, -57] }),
       side({ t: -90, ua: [180, 180], us: [1, 1], fa: [180, 180], th: [80, 80], sh: [0, 0], ft: [0, 0], anchor: ['hip', 10, -57] }),
     ],
     props: [...bench(-62, 18, -45), db('handF', false), db('handN')],
@@ -266,7 +285,7 @@ export const PATTERNS: Record<string, Pattern> = {
   },
   'chest-fly': {
     floor: 0,
-    frames: [front({ arm: { u: 88, f: 92, su: 0.95, sf: 0.95 }, ...SEATED_F }), front({ arm: { u: 76, f: 78, su: 0.35, sf: 0.3 }, ...SEATED_F })],
+    frames: [front({ arm: { u: 88, f: 88, su: 0.9, sf: 0.8 }, ...SEATED_F }), front({ arm: { u: 85, su: 0.15, f: -85, sf: 0.7 }, ...SEATED_F })],
     props: [...seat(0, -42, 40), rect(-14, -110, 28, 62), grip('handL'), grip('handR')],
   },
   'cable-crossover': {
@@ -294,13 +313,13 @@ export const PATTERNS: Record<string, Pattern> = {
   'lateral-raise-seated': lateral([], true),
   'upright-row': {
     floor: 0,
-    frames: [front({ arm: { u: 8, f: -14 } }), front({ arm: { u: 100, su: 0.6, f: -103 } })],
+    frames: [front({ arm: { u: 8, f: -14 } }), front({ arm: { u: 85, su: 0.85, f: -65 } })],
     props: [{ k: 'line', from: 'handL', to: 'handR', w: 2.2, front: true }, cable('handMid', [-12, -1])],
   },
   'upright-row-band': {
     floor: 0,
-    frames: [front({ arm: { u: 8, f: -14 } }), front({ arm: { u: 100, su: 0.6, f: -103 } })],
-    props: [band('handL', 'ankleL'), band('handR', 'ankleR')],
+    frames: [front({ arm: { u: 8, f: -14 } }), front({ arm: { u: 85, su: 0.85, f: -65 } })],
+    props: [band('handL', [-12, -1]), band('handR', [-12, -1])],
   },
   'face-pull': faceRow([cable('handN', [80, -128]), cable('handF', [80, -128]), pulley(80, -128), rect(84, -160, 5, 160)]),
   'face-pull-band': faceRow([band('handN', [80, -128]), band('handF', [80, -128]), rect(84, -160, 5, 160)]),
@@ -408,7 +427,7 @@ export const PATTERNS: Record<string, Pattern> = {
     floor: 0,
     frames: [
       side({ t: 0, ua: [-40, -40], fa: [140, 140], th: [4, 4], sh: [-2, -2] }),
-      side({ t: 78, h: 70, ua: [38, 38], fa: [-140, -140], th: [-16, -16], sh: [-8, -8] }),
+      side({ t: 78, h: 70, ua: [38, 38], fa: [220, 220], th: [-16, -16], sh: [-8, -8] }),
     ],
     props: [plate('neck', 10)],
   },
@@ -475,7 +494,7 @@ export const PATTERNS: Record<string, Pattern> = {
   },
 
   // ---------- legs ----------
-  'atg-split-squat': split([], true),
+  'atg-split-squat': atgSplit(dbs('handF', 'handN')),
   lunge: split(dbs('handF', 'handN'), false),
   'pistol-squat': {
     floor: 0,
@@ -561,15 +580,15 @@ export const PATTERNS: Record<string, Pattern> = {
   },
   'band-leg-curl': {
     floor: 0,
-    frames: [side({ ...STAND, t: 6, th: [0, 2], sh: [0, 2] }), side({ ...STAND, t: 12, th: [-34, 2], sh: [-34, 2], ft: [20, 0] })],
+    frames: [side({ ...STAND, t: 6, th: [0, 2], sh: [0, 2], anchor: ['ankleF', 0, -5] }), side({ ...STAND, t: 12, th: [-30, 2], sh: [-30, 2], ft: [20, 0], anchor: ['ankleF', 0, -5] })],
     props: [band('ankleN', [40, -6]), rect(42, -20, 5, 20)],
   },
   'nordic-curl': {
     floor: 0,
     dur: 4,
     frames: [
-      side({ t: 0, ua: [20, 20], fa: [60, 60], th: [0, 0], sh: [-90, -90], ft: [80, 80], anchor: ['kneeN', 0, -4] }),
-      side({ t: 62, h: 60, ua: [70, 70], fa: [70, 70], th: [-62, -62], sh: [-90, -90], ft: [80, 80], anchor: ['kneeN', 0, -4] }),
+      side({ t: 0, ua: [20, 20], fa: [60, 60], th: [0, 0], sh: [-90, -90], ft: [165, 165], anchor: ['kneeN', 0, -4] }),
+      side({ t: 62, h: 60, ua: [70, 70], fa: [70, 70], th: [-62, -62], sh: [-90, -90], ft: [165, 165], anchor: ['kneeN', 0, -4] }),
     ],
     props: [pad('ankleN', 9, 9, 0, true), pad([0, -2], 18, 4)],
   },
@@ -599,10 +618,10 @@ export const PATTERNS: Record<string, Pattern> = {
   'glute-kickback': {
     floor: 0,
     frames: [
-      side({ t: 46, h: 40, ua: [60, 60], fa: [70, 70], th: [30, 0], sh: [-40, 0] }),
-      side({ t: 46, h: 40, ua: [60, 60], fa: [70, 70], th: [-40, 0], sh: [-60, 0] }),
+      side({ t: 46, h: 40, ua: [70, 70], fa: [80, 80], th: [30, 8], sh: [-40, -8], anchor: ['ankleF', 0, -5] }),
+      side({ t: 46, h: 40, ua: [70, 70], fa: [80, 80], th: [-40, 8], sh: [-60, -8], anchor: ['ankleF', 0, -5] }),
     ],
-    props: [pad('kneeN', 7, 7, 0, true), rect(40, -100, 6, 100)],
+    props: [pad('ankleN', 7, 7, 0, true), rect(55, -100, 6, 100), grip('handN')],
   },
   'calf-raise-machine': standingCalf([pad('shoulder', 12, 6, 0, true), rect(-2, -160, 4, 20)], { ua: [-30, -30], fa: [150, 150] }),
   'calf-raise-db': standingCalf(dbs('handF', 'handN')),
@@ -617,7 +636,7 @@ export const PATTERNS: Record<string, Pattern> = {
       side({ t: -2, ua: [0, 0], fa: [0, 0], th: [16, 16], sh: [16, 16], ft: [0, 0], anchor: ['heelN', 30, 0] }),
       side({ t: -2, ua: [0, 0], fa: [0, 0], th: [16, 16], sh: [16, 16], ft: [-36, -36], anchor: ['heelN', 30, 0] }),
     ],
-    props: [rect(-30, -180, 5, 180)],
+    props: [rect(-14, -180, 5, 180)],
   },
 
   // ---------- core ----------
@@ -664,7 +683,7 @@ export const PATTERNS: Record<string, Pattern> = {
 
   'crunch-machine': {
     floor: 0,
-    frames: [side({ ...SEATED, t: -6, ua: [30, 30], fa: [160, 160] }), side({ ...SEATED, t: 40, h: 60, ua: [60, 60], fa: [-170, -170] })],
+    frames: [side({ ...SEATED, t: -6, ua: [30, 30], fa: [160, 160] }), side({ ...SEATED, t: 28, h: 60, ua: [60, 60], fa: [190, 190] })],
     props: [...seat(4, -42), grip('handN')],
   },
   'floor-crunch': {
@@ -718,3 +737,18 @@ export const PATTERNS: Record<string, Pattern> = {
     props: [rect(-60, -4, 120, 4), rect(40, -100, 4, 96, -10)],
   },
 };
+
+// camera angles (degrees from the front toward the figure's left) where the automatic
+// choice hides the worked muscles or the movement
+const AZ: Record<string, number> = {
+  'atg-split-squat': 76, 'bench-press-db': 65, 'push-up': 65, 'decline-push-up': 70, 'cable-press': 60, 'chest-fly': 35,
+  'reverse-fly-db': 25, 'band-pull-apart': 150, 'face-pull': 140, 'face-pull-band': 140, 'rotator-cuff': 150, 'cable-row-standing': 115,
+  'one-arm-row': 75, 'back-extension': 80, 'rdl-cable': 105, 'shrug-bar': 30, 'incline-curl': 40, 'curl-cable': 60,
+  'curl-machine': 45, 'triceps-overhead': 100, 'triceps-overhead-cable': 110, 'triceps-overhead-band': 100,
+  'triceps-machine': 105, pushdown: 110, 'pistol-squat': 80, 'leg-press-45': 65, 'leg-press-seated': 70,
+  'calf-press': 90, 'leg-curl-lying': 120, 'leg-curl-seated': 90, 'hamstring-walkout': 105, 'hip-thrust': 115,
+  'glute-bridge-machine': 115, 'calf-raise-machine': 125, 'calf-raise-db': 125, 'calf-raise-barbell': 125,
+  'calf-raise-smith': 125, 'calf-raise-bodyweight': 125, 'seated-calf-db': 118, 'seated-calf-machine': 118,
+  'captains-chair': 40, 'armrest-leg-raise': 75, 'floor-crunch': 40, windmill: 62, 'side-plank-dip': 20, running: 85,
+};
+for (const [k, a] of Object.entries(AZ)) PATTERNS[k].az = a;

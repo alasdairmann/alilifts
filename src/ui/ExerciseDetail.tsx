@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { CATEGORIES, formatSet, formatWeight, trimNum } from '../shared/model';
+import { CATEGORIES, formatSet, formatWeight, trimNum, type BodyPart } from '../shared/model';
 import { put, remove, useStore } from '../store';
 import { PastWorkoutEditor } from './PastWorkoutEditor';
 import { Dialog, Sheet, fmtDate } from './common';
 import { ExerciseForm } from './ExerciseForm';
 import { IconX } from './icons';
-import { guideFor } from '../shared/guides';
+import { diagramMuscles, guideFor } from '../shared/guides';
 import { PATTERNS } from './figure/patterns';
 import { useDerived } from './useDerived';
 
@@ -68,19 +68,7 @@ export function ExerciseDetail({ id, onClose }: { id: string; onClose: () => voi
                 <div className="figure-card">
                   {/* pre-rendered looping animation, see src/ui/figure3d/render */}
                   <img className="guide-anim" src={`guides/${guide.pattern}.webp`} alt={`${ex.name} demonstration`} />
-                  {ex.bodyParts.length > 0 && (
-                    <div className="small legend">
-                      <span>
-                        <span className="key hot" /> {ex.bodyParts[0]}
-                      </span>
-                      {ex.bodyParts.length > 1 && (
-                        <span>
-                          <span className="key warm" /> {ex.bodyParts.slice(1).join(', ')}
-                        </span>
-                      )}
-                      <span className="hint">Anatomy: BodyParts3D, Z-Anatomy (CC BY-SA)</span>
-                    </div>
-                  )}
+                  <Legend parts={diagramMuscles(guide.pattern)} />
                 </div>
               )}
               <p className="lead">{guide.lead}</p>
@@ -197,5 +185,22 @@ export function ExerciseDetail({ id, onClose }: { id: string; onClose: () => voi
         />
       )}
     </Sheet>
+  );
+}
+
+function Legend({ parts }: { parts: BodyPart[] }) {
+  if (parts.length === 0) return null;
+  return (
+    <div className="small legend">
+      <span>
+        <span className="key hot" /> {parts[0]}
+      </span>
+      {parts.length > 1 && (
+        <span>
+          <span className="key warm" /> {parts.slice(1).join(', ')}
+        </span>
+      )}
+      <span className="hint">Anatomy: BodyParts3D, Z-Anatomy (CC BY-SA)</span>
+    </div>
   );
 }
