@@ -79,15 +79,12 @@ function buildProps(props: Prop[], view: View, mats: Mats, scene: THREE.Group): 
           if (view === 'side') g.rotation.x = (p.a * Math.PI) / 180;
           else g.rotation.z = ((view === 'back' ? 1 : -1) * p.a * Math.PI) / 180;
         }
-        box.castShadow = true;
-        box.receiveShadow = true;
         scene.add(g);
         break;
       }
       case 'pad': {
         const d = view === 'side' ? (Math.max(p.w, p.h) > 15 ? 34 : 14) : 12;
         const box = new THREE.Mesh(new THREE.BoxGeometry(view === 'side' ? d : p.w, p.h, view === 'side' ? p.w : d), mats.kit);
-        box.castShadow = true;
         const a = ((p.a ?? 0) * Math.PI) / 180;
         scene.add(box);
         live.push({
@@ -109,7 +106,6 @@ function buildProps(props: Prop[], view: View, mats: Mats, scene: THREE.Group): 
       case 'db': {
         const g = dumbbell(mats);
         if (view !== 'side') g.rotation.y = Math.PI / 2;
-        g.traverse((o) => (o.castShadow = true));
         scene.add(g);
         live.push({ obj: g, update: (fig) => g.position.copy(pt(p.at, fig)) });
         break;
@@ -127,7 +123,6 @@ function buildProps(props: Prop[], view: View, mats: Mats, scene: THREE.Group): 
             g.add(pl);
           }
         } else g.add(plateMesh(mats, p.r ?? 11));
-        g.traverse((o) => (o.castShadow = true));
         scene.add(g);
         const off = p.at === 'neck' ? new THREE.Vector3(0, 2, -9) : p.at === 'hip' ? new THREE.Vector3(0, 0, 10) : new THREE.Vector3();
         live.push({
@@ -149,7 +144,6 @@ function buildProps(props: Prop[], view: View, mats: Mats, scene: THREE.Group): 
       case 'dipbars': {
         const parts = [0, 1].flatMap(() => [cylinderBetween(mats.kit, 1.6), cylinderBetween(mats.kitDark, 1.4), cylinderBetween(mats.kitDark, 1.4)]);
         for (const c of parts) {
-          c.mesh.castShadow = true;
           scene.add(c.mesh);
         }
         const a = new THREE.Vector3();
@@ -173,7 +167,6 @@ function buildProps(props: Prop[], view: View, mats: Mats, scene: THREE.Group): 
           new THREE.BoxGeometry(110, 210, 3),
           new THREE.MeshStandardMaterial({ color: '#c9ced6', transparent: true, opacity: 0.35, roughness: 0.9 }),
         );
-        wall.receiveShadow = true;
         scene.add(wall);
         live.push({
           obj: wall,
@@ -200,7 +193,6 @@ function buildProps(props: Prop[], view: View, mats: Mats, scene: THREE.Group): 
             m.rotation.y = -Math.PI / 2;
             m.position.x = 15;
           } else m.position.z = -15;
-          m.receiveShadow = true;
           scene.add(m);
         } else if (nums.length >= 4) {
           const [x0, y0, x1] = nums;
@@ -208,7 +200,6 @@ function buildProps(props: Prop[], view: View, mats: Mats, scene: THREE.Group): 
           const m = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.3, len, 12), mats.kitDark);
           m.rotation.z = Math.PI / 2;
           m.position.copy(map2D(v, view === 'side' ? (x0 + x1) / 2 : (x0 + x1) / 2, y0));
-          m.castShadow = true;
           scene.add(m);
         }
         break;
@@ -260,8 +251,6 @@ export function createStage(canvas: HTMLCanvasElement, pattern: Pattern3D, parts
   const view = pattern.frames[0].view as View;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: false });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2.5));
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.NoToneMapping;
 
@@ -269,12 +258,6 @@ export function createStage(canvas: HTMLCanvasElement, pattern: Pattern3D, parts
   const mats = makeMaterials();
   const fig = buildFigure(mats);
   fig.setTargets(parts);
-  fig.bones.root.traverse((o) => {
-    if ((o as THREE.Mesh).isMesh) {
-      o.castShadow = true;
-      o.receiveShadow = true;
-    }
-  });
   scene.add(fig.bones.root);
   const kit = new THREE.Group();
   scene.add(kit);
@@ -284,28 +267,14 @@ export function createStage(canvas: HTMLCanvasElement, pattern: Pattern3D, parts
   scene.add(new THREE.HemisphereLight('#ffffff', '#9aa0a8', 1.6));
   const key = new THREE.DirectionalLight('#ffffff', 1.7);
   key.position.set(120, 260, 160);
-  key.castShadow = true;
-  key.shadow.mapSize.set(1024, 1024);
-  key.shadow.camera.left = -180;
-  key.shadow.camera.right = 180;
-  key.shadow.camera.top = 180;
-  key.shadow.camera.bottom = -180;
-  key.shadow.camera.far = 800;
-  key.shadow.bias = -0.0015;
-  key.shadow.radius = 4;
   scene.add(key);
   scene.add(key.target);
   const rim = new THREE.DirectionalLight('#dfe8ff', 0.8);
   rim.position.set(-160, 120, -200);
   scene.add(rim);
 
-  // floor: same colour as the background, so only the shadow shows
   const BG = '#f3f4f6';
   scene.background = new THREE.Color(BG);
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000), new THREE.ShadowMaterial({ color: '#1f2633', opacity: 0.16 }));
-  floor.rotation.x = -Math.PI / 2;
-  floor.receiveShadow = true;
-  scene.add(floor);
   const ring = new THREE.Mesh(new THREE.RingGeometry(78, 80, 96), new THREE.MeshBasicMaterial({ color: '#d9dce1' }));
   ring.rotation.x = -Math.PI / 2;
   ring.position.y = 0.05;
