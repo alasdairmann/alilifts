@@ -9,7 +9,8 @@ import { bodyPartsFor } from '../../shared/catalog';
 const q = new URLSearchParams(location.search);
 const only = q.get('p');
 const phase = q.get('phase');
-const names = Object.keys(GUIDES).filter((n) => !only || GUIDES[n].pattern === only);
+const pick = q.get('names')?.split('|').map((n) => n.toLowerCase());
+const names = Object.keys(GUIDES).filter((n) => (!only || GUIDES[n].pattern === only) && (!pick || pick.includes(n)));
 const byPattern = q.get('by') === 'pattern';
 const list = byPattern ? Object.keys(PATTERNS).filter((p) => !only || p === only).map((p) => ({ title: p, pattern: p, parts: bodyPartsFor(names.find((n) => GUIDES[n].pattern === p) ? GUIDES[names.find((n) => GUIDES[n].pattern === p)!].name : '') })) : names.map((n) => ({ title: GUIDES[n].name, pattern: GUIDES[n].pattern, parts: bodyPartsFor(GUIDES[n].name) }));
 
