@@ -18,7 +18,7 @@ const DEFAULT_AZ: Record<View, number> = { side: 58, front: 28, back: 152 };
 
 // ---------- equipment ----------
 
-interface Live {
+export interface Live {
   obj: THREE.Object3D;
   update(fig: Figure): void;
 }
@@ -59,7 +59,7 @@ function plateMesh(mats: Mats, r: number): THREE.Mesh {
   return m;
 }
 
-function buildProps(props: Prop[], view: View, mats: Mats, scene: THREE.Group): Live[] {
+export function buildProps(props: Prop[], view: View, mats: Mats, scene: THREE.Group): Live[] {
   const live: Live[] = [];
   const v = { view };
   const pt = (r: Ref, fig: Figure): THREE.Vector3 =>
@@ -223,7 +223,7 @@ function lerpExtra(a?: Extra3D, b?: Extra3D, k = 0): Extra3D | undefined {
 }
 
 /** Pose plus 3D extras at a phase of the rep. */
-function frameAt(pt: Pattern3D, phase: number) {
+export function frameAt(pt: Pattern3D, phase: number) {
   const pose = poseAt(pt, phase);
   if (!pt.extra) return { pose, extra: undefined };
   const n = pt.frames.length;

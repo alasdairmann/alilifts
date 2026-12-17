@@ -1,4 +1,4 @@
-import { Suspense, lazy, useState } from 'react';
+import { useState } from 'react';
 import { CATEGORIES, formatSet, formatWeight, trimNum } from '../shared/model';
 import { put, remove, useStore } from '../store';
 import { PastWorkoutEditor } from './PastWorkoutEditor';
@@ -9,8 +9,6 @@ import { guideFor } from '../shared/guides';
 import { PATTERNS } from './figure/patterns';
 import { useDerived } from './useDerived';
 
-// three.js is big, so the 3D figure loads only when a guide is opened
-const Figure3D = lazy(() => import('./figure3d/Figure3D'));
 
 export function ExerciseDetail({ id, onClose }: { id: string; onClose: () => void }) {
   const { exercises, settings, workouts } = useStore();
@@ -68,9 +66,8 @@ export function ExerciseDetail({ id, onClose }: { id: string; onClose: () => voi
             <div className="guide">
               {PATTERNS[guide.pattern] && (
                 <div className="figure-card">
-                  <Suspense fallback={<div className="figure3d" />}>
-                    <Figure3D pattern={PATTERNS[guide.pattern]} parts={ex.bodyParts} />
-                  </Suspense>
+                  {/* pre-rendered looping animation, see src/ui/figure3d/render */}
+                  <img className="guide-anim" src={`guides/${guide.pattern}.webp`} alt={`${ex.name} demonstration`} />
                   {ex.bodyParts.length > 0 && (
                     <div className="small legend">
                       <span>
@@ -81,7 +78,7 @@ export function ExerciseDetail({ id, onClose }: { id: string; onClose: () => voi
                           <span className="key warm" /> {ex.bodyParts.slice(1).join(', ')}
                         </span>
                       )}
-                      <span className="hint">Drag to turn</span>
+                      <span className="hint">Anatomy: BodyParts3D, Z-Anatomy (CC BY-SA)</span>
                     </div>
                   )}
                 </div>

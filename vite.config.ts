@@ -31,6 +31,14 @@ export default defineConfig({
         cleanupOutdatedCaches: true,
         clientsClaim: true,
         skipWaiting: true,
+        // exercise animations are cached as they are first opened, not all up front
+        runtimeCaching: [
+          {
+            urlPattern: /\/guides\/[^/]+\.webp$/,
+            handler: 'CacheFirst',
+            options: { cacheName: 'guides', expiration: { maxEntries: 200 } },
+          },
+        ],
       },
     }),
   ],
