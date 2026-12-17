@@ -54,6 +54,12 @@ export function adjustRest(delta: number) {
   set({ ...timer, endsAt, total: Math.max(1, timer.total + delta) });
 }
 export const skipRest = () => set(null);
+/** Scrub the running timer: set how much rest is left, keeping its total. Zero ends it quietly. */
+export function setRestRemaining(seconds: number) {
+  if (!timer) return;
+  if (seconds <= 0) return set(null);
+  set({ ...timer, endsAt: Date.now() + Math.min(seconds, timer.total) * 1000 });
+}
 
 export function useRestTimer(): RestTimer | null {
   return useSyncExternalStore(

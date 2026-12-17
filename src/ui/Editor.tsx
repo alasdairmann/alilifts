@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { columnsFor, formatRest, formatSet, newSet, uid, type EntryExercise, type Exercise, type SetEntry, type SetType, type Template, type Workout } from '../shared/model';
 import { previousSets } from '../shared/stats';
 import { put, useStore } from '../store';
-import { skipRest, startRest, unlockAudio, useRestTimer } from '../timer';
+import { setRestRemaining, skipRest, startRest, unlockAudio, useRestTimer } from '../timer';
 import { Menu, Prompt, RestPicker, useTick, type MenuItem } from './common';
 import { ExerciseDetail } from './ExerciseDetail';
 import { ExercisePicker } from './ExercisePicker';
@@ -418,12 +418,51 @@ function fillFromPrev(s: SetEntry, p: SetEntry | undefined): SetEntry {
   };
 }
 
-/** The rest row of the set just ticked: a bar that empties as the rest runs down. */
+/**
+ * The rest row of the set just ticked: a bar that empties as the rest runs down.
+ * Drag along it to scrub: the time left follows the thumb, so dragging to the middle of
+ * a 2:00 rest leaves 1:00. Dragging to the far left ends the rest. A tap opens the timer.
+ */
 function RestBar({ endsAt, total, onOpen }: { endsAt: number; total: number; onOpen?: () => void }) {
   useTick(250, true);
-  const left = Math.max(0, Math.ceil((endsAt - Date.now()) / 1000));
+  const el = useRef<HTMLButtonElement>(null);
+  const drag = useRef<{ x: number; moved: boolean } | null>(null);
+  const [scrub, setScrub] = useState<number | null>(null);
+  const left = scrub ?? Math.max(0, Math.ceil((endsAt - Date.now()) / 1000));
+  const at = (clientX: number) => {
+    const r = el.current!.getBoundingClientRect();
+    const f = Math.max(0, Math.min(1, (clientX - r.left) / r.width));
+    return Math.round(f * total);
+  };
   return (
-    <button className="restbar" aria-label="Rest timer running" onClick={onOpen}>
+    <button
+      ref={el}
+      className={`restbar${scrub != null ? ' scrubbing' : ''}`}
+      aria-label={`Rest timer, ${formatRest(left)} left. Drag to change, tap to open.`}
+      onPointerDown={(e) => {
+        drag.current = { x: e.clientX, moved: false };
+        e.currentTarget.setPointerCapture(e.pointerId);
+      }}
+      onPointerMove={(e) => {
+        const d = drag.current;
+        if (!d) return;
+        if (!d.moved && Math.abs(e.clientX - d.x) < 6) return;
+        d.moved = true;
+        const v = at(e.clientX);
+        setScrub(v);
+        setRestRemaining(v);
+      }}
+      onPointerUp={() => {
+        const d = drag.current;
+        drag.current = null;
+        setScrub(null);
+        if (d && !d.moved) onOpen?.();
+      }}
+      onPointerCancel={() => {
+        drag.current = null;
+        setScrub(null);
+      }}
+    >
       <div className="fill" style={{ width: `${(left / total) * 100}%` }} />
       <span>{formatRest(left)}</span>
     </button>
