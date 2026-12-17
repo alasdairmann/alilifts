@@ -279,3 +279,13 @@ table { width: 100%; border-collapse: collapse; }
 .hcard .pr-ic { color: #e0a000; vertical-align: -2px; margin-left: 4px; }
 
 .version { text-align: center; margin: 24px 0 8px; display: flex; flex-direction: column; gap: 6px; align-items: center; }
+
+/* supersets */
+.exblock.ss { padding-left: 12px; margin-left: -2px; border-left: 4px solid var(--ss); }
+.exblock.ss:not(.ss-last) { margin-bottom: 0; padding-bottom: 10px; }
+.exblock.ss:not(.ss-first) { padding-top: 6px; }
+.ss-c0 { --ss: #4f8cff; } .ss-c1 { --ss: #f08a24; } .ss-c2 { --ss: #b06cf0; } .ss-c3 { --ss: #1fb89a; }
+.ss-tag { font-size: 12px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--ss); margin: 0 0 2px; }
+.exblock.merge-target { outline: 2px dashed var(--accent); outline-offset: 4px; border-radius: 10px; background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.merge-hint { font-size: 12px; font-weight: 700; color: var(--accent); }
+.picker-actions { display: flex; gap: 8px; }
