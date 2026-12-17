@@ -75,9 +75,11 @@ export function buildProps(props: Prop[], view: View, mats: Mats, scene: THREE.G
     switch (p.k) {
       case 'rect': {
         const g = new THREE.Group();
-        const d = deep(p.w, p.h);
+        const d = p.depth ?? deep(p.w, p.h);
         const box = new THREE.Mesh(new THREE.BoxGeometry(view === 'side' ? d : p.w, p.h, view === 'side' ? p.w : d), mats.kit);
         const c = map2D(v, p.w / 2, p.h / 2);
+        // offset across the view: sideways for a side view, in depth for a front or back view
+        if (p.z) c.add(view === 'side' ? new THREE.Vector3(p.z, 0, 0) : new THREE.Vector3(0, 0, p.z));
         box.position.copy(c);
         g.add(box);
         g.position.copy(map2D(v, p.x, p.y));
@@ -97,6 +99,7 @@ export function buildProps(props: Prop[], view: View, mats: Mats, scene: THREE.G
           obj: box,
           update(fig) {
             box.position.copy(pt(p.at, fig));
+            if (p.off) box.position.add(map2D(v, p.off[0], p.off[1]));
             if (view === 'side') box.rotation.x = a;
             else box.rotation.z = (view === 'back' ? 1 : -1) * a;
           },
@@ -126,7 +129,8 @@ export function buildProps(props: Prop[], view: View, mats: Mats, scene: THREE.G
       }
       case 'plate': {
         const g = new THREE.Group();
-        const full = p.at === 'neck' || p.at === 'hip';
+        // a whole bar with a plate each side; from the side, a plate at the hands is a landmine end
+        const full = p.at === 'neck' || p.at === 'hip' || (p.at === 'handMid' && view !== 'side');
         if (full) {
           const barM = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 130, 10), mats.kitDark);
           barM.rotation.z = Math.PI / 2;
@@ -138,11 +142,15 @@ export function buildProps(props: Prop[], view: View, mats: Mats, scene: THREE.G
           }
         } else g.add(plateMesh(mats, p.r ?? 11));
         scene.add(g);
-        const off = p.at === 'neck' ? new THREE.Vector3(0, 2, -9) : p.at === 'hip' ? new THREE.Vector3(0, 0, 10) : new THREE.Vector3();
+        // on the upper traps, just below and behind the base of the neck
+        const off = p.at === 'neck' ? new THREE.Vector3(0, -3, -8) : p.at === 'hip' ? new THREE.Vector3(0, 0, 10) : new THREE.Vector3();
         live.push({
           obj: g,
           update(fig) {
-            g.position.copy(pt(p.at, fig)).add(off);
+            const o = off.clone();
+            // a bar on the back moves with the torso when it leans
+            if (p.at === 'neck') o.applyQuaternion(fig.bones.T.getWorldQuaternion(new THREE.Quaternion()));
+            g.position.copy(pt(p.at, fig)).add(o);
           },
         });
         break;

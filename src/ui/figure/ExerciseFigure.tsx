@@ -6,12 +6,12 @@ import { lerpPose, solve, type Joint, type Placed, type Pose, type Pt, type Solv
 export type Ref = Joint | Pt;
 
 export type Prop =
-  | { k: 'rect'; x: number; y: number; w: number; h: number; r?: number; a?: number; front?: boolean }
+  | { k: 'rect'; x: number; y: number; w: number; h: number; r?: number; a?: number; front?: boolean; depth?: number; z?: number } // depth, z: 3D thickness and offset across the view
   | { k: 'path'; d: string; fill?: boolean; front?: boolean }
   | { k: 'line'; from: Ref; to: Ref; w?: number; front?: boolean; cable?: boolean }
   | { k: 'db'; at: Joint; a?: number; end?: boolean; front?: boolean } // dumbbell; end = seen end-on
   | { k: 'plate'; at: Joint; r?: number; front?: boolean } // barbell plate seen end-on
-  | { k: 'pad'; at: Ref; w: number; h: number; a?: number; front?: boolean }
+  | { k: 'pad'; at: Ref; w: number; h: number; a?: number; front?: boolean; off?: [number, number] } // off: shift from `at` (3D only)
   | { k: 'grip'; at: Joint; front?: boolean } // small handle under the hand
   | { k: 'wall'; front?: boolean } // a wall just behind the body (3D only)
   | { k: 'dipbars'; front?: boolean }; // parallel bars under both hands (3D only)
