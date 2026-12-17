@@ -95,6 +95,8 @@ function TimerSheet({ onClose }: { onClose: () => void }) {
 }
 
 /** The live workout sheet. Every change is saved at once, so closing the app loses nothing. */
+const AUTO_FINISH_AFTER = 2 * 60 * 60_000;
+
 export function LiveWorkout({ w, onMinimise, onFinished }: { w: Workout; onMinimise: () => void; onFinished: (w: Workout) => void }) {
   const { templates, settings } = useStore();
   const [timerOpen, setTimerOpen] = useState(false);
@@ -104,6 +106,33 @@ export function LiveWorkout({ w, onMinimise, onFinished }: { w: Workout; onMinim
   const minimiseRef = useRef(onMinimise);
   minimiseRef.current = onMinimise;
   useTick(1000);
+
+  // Opened again hours after the last ticked set: offer to finish it where it really ended.
+  const wRef = useRef(w);
+  wRef.current = w;
+  useEffect(() => {
+    const check = () => {
+      if (document.visibilityState !== 'visible') return;
+      const idle = idleEnd(wRef.current, Date.now());
+      if (!idle || Date.now() - idle.lastActive < AUTO_FINISH_AFTER) return;
+      const key = `alilifts.idleAsked.${wRef.current.id}`;
+      if (localStorage.getItem(key) === String(idle.lastActive)) return;
+      localStorage.setItem(key, String(idle.lastActive));
+      const clock = new Date(idle.endAt).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+      const day = new Date(idle.endAt).toDateString() === new Date().toDateString() ? '' : ` on ${fmtDate(idle.endAt)}`;
+      setDlg({
+        title: 'Finished this workout?',
+        text: `Nothing has been ticked since ${new Date(idle.lastActive).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}${day}. Finish it as ending at ${clock}?`,
+        actions: [
+          { label: `Finish at ${clock}`, kind: 'green', onClick: () => finishRef.current(idle.endAt) },
+          { label: 'Keep Going', onClick: () => setDlg(null) },
+        ],
+      });
+    };
+    check();
+    document.addEventListener('visibilitychange', check);
+    return () => document.removeEventListener('visibilitychange', check);
+  }, []);
 
   useEffect(() => {
     void keepAwake(true);
@@ -165,7 +194,7 @@ export function LiveWorkout({ w, onMinimise, onFinished }: { w: Workout; onMinim
     onMinimise();
   };
 
-  const finish = () => {
+  const finish = (preset?: number) => {
     const doneSets = w.exercises.reduce((n, e) => n + e.sets.filter((s) => s.done && s.type !== 'warmup').length, 0);
     if (doneSets <= 3)
       return setDlg({
@@ -173,14 +202,21 @@ export function LiveWorkout({ w, onMinimise, onFinished }: { w: Workout; onMinim
         text: 'Cancel this workout instead? Cancelling deletes it and keeps it out of your history.',
         actions: [
           { label: 'Cancel Workout', kind: 'danger', onClick: discard },
-          { label: 'Finish Anyway', onClick: () => finishChecked() },
+          { label: 'Finish Anyway', onClick: () => finishChecked(preset) },
           { label: 'Keep Going', onClick: () => setDlg(null) },
         ],
       });
-    finishChecked();
+    finishChecked(preset);
   };
 
-  const finishChecked = () => {
+  const finishRef = useRef(finish);
+  finishRef.current = finish;
+
+  const finishChecked = (preset?: number) => {
+    if (preset != null) {
+      endAt.current = preset;
+      return finishSets();
+    }
     const idle = idleEnd(w, Date.now());
     if (!idle) {
       endAt.current = null;
@@ -263,7 +299,7 @@ export function LiveWorkout({ w, onMinimise, onFinished }: { w: Workout; onMinim
               <IconDown />
             </button>
             <div className="clock">{elapsed(w)}</div>
-            <button className="btn green sm" style={{ height: 36, padding: '0 18px' }} onClick={finish}>
+            <button className="btn green sm" style={{ height: 36, padding: '0 18px' }} onClick={() => finish()}>
               Finish
             </button>
           </div>
