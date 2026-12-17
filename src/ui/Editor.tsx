@@ -54,14 +54,12 @@ export function Editor<T extends Doc>({ mode, value, onChange, bar, titleExtra, 
       const ex = exercises.get(exerciseId);
       const prev = previousSets(derived.history, exerciseId, workoutId);
       const restSeconds = ex?.restSeconds ?? 120;
-      // Strong adds one set per previous working set, or one empty set.
-      const count = Math.max(1, prev?.length ?? 1);
-      return {
-        id: uid(),
-        exerciseId,
-        restSeconds,
-        sets: Array.from({ length: count }, () => newSet({ restSeconds, done: mode === 'template' ? undefined : mode === 'past' })),
-      };
+      // One set per set done last time, filled with last time's numbers, or one empty set.
+      const done = mode === 'template' ? undefined : mode === 'past';
+      const sets = prev?.length
+        ? prev.map((p) => newSet({ restSeconds, type: p.type, weight: p.weight, reps: p.reps, distance: p.distance, seconds: p.seconds, done }))
+        : [newSet({ restSeconds, done })];
+      return { id: uid(), exerciseId, restSeconds, sets };
     });
     update((d) => ({ ...d, exercises: [...d.exercises, ...added] }));
   }
@@ -264,10 +262,48 @@ function ExerciseBlock({
 
   const setSet = (id: string, patch: Partial<SetEntry>) => onChange((e) => ({ ...e, sets: e.sets.map((s) => (s.id === id ? { ...s, ...patch } : s)) }));
   const timer = useRestTimer();
+  // Deleted sets, newest last, so a mistake can be undone (swipe right on Add Set).
+  const deleted = useRef<{ set: SetEntry; index: number }[]>([]);
+  const [, bump] = useState(0);
   const removeSet = (id: string) => {
     if (timer?.setId === id) skipRest();
+    const index = entry.sets.findIndex((s) => s.id === id);
+    if (index >= 0) deleted.current.push({ set: entry.sets[index], index });
+    bump((x) => x + 1);
     onChange((e) => ({ ...e, sets: e.sets.filter((s) => s.id !== id) }));
   };
+  const undoDelete = () => {
+    const d = deleted.current.pop();
+    if (!d) return;
+    bump((x) => x + 1);
+    navigator.vibrate?.(10);
+    onChange((e) => {
+      const sets = [...e.sets];
+      sets.splice(Math.min(d.index, sets.length), 0, d.set);
+      return { ...e, sets };
+    });
+  };
+  const addSet = () =>
+    onChange((e) => {
+      const i = e.sets.length;
+      const last = e.sets[i - 1];
+      const done = mode === 'template' ? undefined : false;
+      // Numbers come from, in order: the set just deleted, the same set last time, or
+      // (in a template) the set above. Otherwise the fields stay empty and show a dash.
+      const d = deleted.current.pop();
+      if (d) bump((x) => x + 1);
+      const from = d?.set ?? prev?.[i] ?? (mode === 'template' ? last : undefined);
+      const s = newSet({
+        restSeconds: e.restSeconds,
+        type: d?.set.type ?? 'normal',
+        weight: from?.weight ?? null,
+        reps: from?.reps ?? null,
+        distance: from?.distance ?? null,
+        seconds: from?.seconds ?? null,
+        done,
+      });
+      return { ...e, sets: [...e.sets, s] };
+    });
 
   // Number working sets 1..n; tagged sets show their letter instead.
   let n = 0;
@@ -341,9 +377,9 @@ function ExerciseBlock({
                     )}
                     {cols.map((c) =>
                       c === 'weight' ? (
-                        <NumInput key={c} label="Weight" signed={category === 'bodyweight'} value={s.weight} scale={lb ? 2.20462 : 1} placeholder={prev?.[i]?.weight != null ? fmt(prev[i].weight! * (lb ? 2.20462 : 1)) : ''} onChange={(v) => setSet(s.id, { weight: v })} />
+                        <NumInput key={c} label="Weight" signed={category === 'bodyweight'} value={s.weight} scale={lb ? 2.20462 : 1} placeholder={prev?.[i]?.weight != null ? fmt(prev[i].weight! * (lb ? 2.20462 : 1)) : '–'} onChange={(v) => setSet(s.id, { weight: v })} />
                       ) : c === 'reps' ? (
-                        <NumInput key={c} label="Reps" decimal={false} value={s.reps} placeholder={prev?.[i]?.reps != null ? String(prev[i].reps) : ''} onChange={(v) => setSet(s.id, { reps: v })} />
+                        <NumInput key={c} label="Reps" decimal={false} value={s.reps} placeholder={prev?.[i]?.reps != null ? String(prev[i].reps) : '–'} onChange={(v) => setSet(s.id, { reps: v })} />
                       ) : c === 'distance' ? (
                         <NumInput key={c} label="Distance" value={s.distance} onChange={(v) => setSet(s.id, { distance: v })} />
                       ) : (
@@ -393,23 +429,7 @@ function ExerciseBlock({
               </div>
             ))}
           </div>
-          <button
-            className="btn block sm addset"
-            onClick={() =>
-              onChange((e) => {
-                const last = e.sets[e.sets.length - 1];
-                const s = newSet({
-                  restSeconds: e.restSeconds,
-                  weight: mode === 'template' ? (last?.weight ?? null) : null,
-                  reps: mode === 'template' ? (last?.reps ?? null) : null,
-                  done: mode === 'template' ? undefined : false,
-                });
-                return { ...e, sets: [...e.sets, s] };
-              })
-            }
-          >
-            + Add Set ({formatRest(entry.restSeconds)})
-          </button>
+          <AddSetButton rest={entry.restSeconds} canUndo={deleted.current.length > 0} onAdd={addSet} onUndo={undoDelete} />
         </>
       )}
     </div>
@@ -428,6 +448,63 @@ function fillFromPrev(s: SetEntry, p: SetEntry | undefined): SetEntry {
     distance: s.distance ?? p.distance,
     seconds: s.seconds ?? p.seconds,
   };
+}
+
+/**
+ * Tap to add a set. After a delete, swipe right on it to put the deleted set back exactly
+ * where it was, ticks and all.
+ */
+function AddSetButton({ rest, canUndo, onAdd, onUndo }: { rest: number; canUndo: boolean; onAdd: () => void; onUndo: () => void }) {
+  const [dx, setDx] = useState(0);
+  const start = useRef<{ x: number; y: number; locked: null | 'x' | 'y' } | null>(null);
+  const swiped = useRef(false);
+  const UNDO_AT = 70;
+  return (
+    <div className="addset-wrap">
+      {canUndo && dx > 0 && <div className={`addset-undo${dx >= UNDO_AT ? ' armed' : ''}`}>↩ Undo delete</div>}
+      <button
+        className="btn block sm addset"
+        style={{ transform: `translateX(${dx}px)`, transition: start.current ? 'none' : 'transform .2s' }}
+        onPointerDown={(e) => {
+          start.current = { x: e.clientX, y: e.clientY, locked: null };
+          swiped.current = false;
+        }}
+        onPointerMove={(e) => {
+          const st = start.current;
+          if (!st || !canUndo) return;
+          const mx = e.clientX - st.x;
+          const my = e.clientY - st.y;
+          if (!st.locked && (Math.abs(mx) > 8 || Math.abs(my) > 8)) {
+            st.locked = Math.abs(mx) > Math.abs(my) ? 'x' : 'y';
+            if (st.locked === 'x') e.currentTarget.setPointerCapture(e.pointerId);
+          }
+          if (st.locked === 'x') {
+            swiped.current = true;
+            setDx(Math.max(0, Math.min(140, mx * 1.4)));
+          }
+        }}
+        onPointerUp={() => {
+          if (swiped.current && dx >= UNDO_AT) onUndo();
+          start.current = null;
+          setDx(0);
+        }}
+        onPointerCancel={() => {
+          start.current = null;
+          setDx(0);
+        }}
+        onClick={() => {
+          if (swiped.current) {
+            swiped.current = false;
+            return;
+          }
+          onAdd();
+        }}
+      >
+        + Add Set ({formatRest(rest)})
+        {canUndo && <span className="addset-hint">swipe → to undo delete</span>}
+      </button>
+    </div>
+  );
 }
 
 /**
