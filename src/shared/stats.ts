@@ -41,12 +41,12 @@ export function bestSet(sets: SetEntry[], category: Category): SetEntry | undefi
 }
 
 export interface Records {
-  heaviest?: { weight: number; reps: number; at: number };
-  bestE1rm?: { value: number; weight: number; reps: number; at: number };
-  bestVolume?: { value: number; weight: number; reps: number; at: number };
-  mostReps?: { reps: number; at: number };
+  heaviest?: { weight: number; reps: number; at: number; workoutId: string };
+  bestE1rm?: { value: number; weight: number; reps: number; at: number; workoutId: string };
+  bestVolume?: { value: number; weight: number; reps: number; at: number; workoutId: string };
+  mostReps?: { reps: number; at: number; workoutId: string };
   /** Best weight at each rep count 1..12. */
-  byReps: Record<number, { weight: number; at: number }>;
+  byReps: Record<number, { weight: number; at: number; workoutId: string }>;
 }
 
 export interface Derived {
@@ -90,8 +90,11 @@ export function derive(workouts: Workout[], exercises: Map<string, Exercise>): D
       const list = history.get(exId) ?? [];
       list.push({ workout: w, sets });
       history.set(exId, list);
-      const cat = exercises.get(exId)?.category ?? 'machine';
+      const exercise = exercises.get(exId);
+      const cat = exercise?.category ?? 'machine';
       const r = records.get(exId) ?? { byReps: {} };
+      // After Clear Records, older workouts stay in history but don't count.
+      if (exercise?.recordsFrom != null && w.startedAt < exercise.recordsFrom) continue;
       const weighted = cat !== 'bodyweight' && cat !== 'cardio' && cat !== 'duration';
       // A workout counts at most one PR per record type per exercise, as Strong does.
       const hit = new Map<PRKind, PR>();
@@ -102,31 +105,31 @@ export function derive(workouts: Workout[], exercises: Map<string, Exercise>): D
         if (weighted && wt > 0 && reps > 0) {
           if (!r.heaviest || wt > r.heaviest.weight) {
             if (r.heaviest) hit.set('weight', { exerciseId: exId, kind: 'weight', value: wt, weight: wt, reps });
-            r.heaviest = { weight: wt, reps, at: w.startedAt };
+            r.heaviest = { weight: wt, reps, at: w.startedAt, workoutId: w.id };
           }
           if (reps <= 12) {
             const est = e1rm(wt, reps);
             if (!r.bestE1rm || est > r.bestE1rm.value + 1e-9) {
               if (r.bestE1rm) hit.set('1rm', { exerciseId: exId, kind: '1rm', value: est, weight: wt, reps });
-              r.bestE1rm = { value: est, weight: wt, reps, at: w.startedAt };
+              r.bestE1rm = { value: est, weight: wt, reps, at: w.startedAt, workoutId: w.id };
             }
             const prev = r.byReps[reps];
-            if (!prev || wt > prev.weight) r.byReps[reps] = { weight: wt, at: w.startedAt };
+            if (!prev || wt > prev.weight) r.byReps[reps] = { weight: wt, at: w.startedAt, workoutId: w.id };
           }
           const vol = wt * reps;
           if (!r.bestVolume || vol > r.bestVolume.value) {
             if (r.bestVolume) hit.set('volume', { exerciseId: exId, kind: 'volume', value: vol, weight: wt, reps });
-            r.bestVolume = { value: vol, weight: wt, reps, at: w.startedAt };
+            r.bestVolume = { value: vol, weight: wt, reps, at: w.startedAt, workoutId: w.id };
           }
         } else if (cat === 'bodyweight' && reps > 0) {
           // Bodyweight: most reps at any load, and heaviest added weight when there was some.
           if (wt > 0 && (!r.heaviest || wt > r.heaviest.weight)) {
             if (r.heaviest) hit.set('weight', { exerciseId: exId, kind: 'weight', value: wt, weight: wt, reps });
-            r.heaviest = { weight: wt, reps, at: w.startedAt };
+            r.heaviest = { weight: wt, reps, at: w.startedAt, workoutId: w.id };
           }
           if (!r.mostReps || reps > r.mostReps.reps) {
             if (r.mostReps) hit.set('reps', { exerciseId: exId, kind: 'reps', value: reps, weight: wt, reps });
-            r.mostReps = { reps, at: w.startedAt };
+            r.mostReps = { reps, at: w.startedAt, workoutId: w.id };
           }
         }
       }

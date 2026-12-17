@@ -1,4 +1,4 @@
-import { DndContext, MeasuringStrategy, MouseSensor, TouchSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
+import { DndContext, MeasuringStrategy, MouseSensor, TouchSensor, closestCenter, pointerWithin, type CollisionDetection, useSensor, useSensors, type DragEndEvent, type DragMoveEvent } from '@dnd-kit/core';
 import { SortableContext, arrayMove, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -11,6 +11,7 @@ import { ExerciseDetail } from './ExerciseDetail';
 import { ExercisePicker } from './ExercisePicker';
 import { IconCheck } from './icons';
 import { NumInput } from './NumInput';
+import { mergeInto, normalizeSupersets, supersetInfo, type SupersetInfo } from '../shared/superset';
 import { popDeleted, pushDeleted, useDeletedCount } from '../undo';
 import { useDerived } from './useDerived';
 
@@ -32,7 +33,9 @@ const TAG_LABEL: Record<SetType, string> = { normal: '', warmup: 'W', drop: 'D',
 export function Editor<T extends Doc>({ mode, value, onChange, bar, titleExtra, footer, onOpenTimer }: Props<T>) {
   const { exercises } = useStore();
   const derived = useDerived();
-  const [picker, setPicker] = useState<null | { replace?: string }>(null);
+  const [picker, setPicker] = useState<null | { replace?: string; supersetWith?: string }>(null);
+  const [mergeTarget, setMergeTarget] = useState<string | null>(null);
+  const mergeRef = useRef<string | null>(null);
   const [detail, setDetail] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
   const [menu, setMenu] = useState<{ title?: string; items: MenuItem[] } | null>(null);
@@ -49,8 +52,9 @@ export function Editor<T extends Doc>({ mode, value, onChange, bar, titleExtra, 
   const setEx = (id: string, fn: (e: EntryExercise) => EntryExercise) =>
     update((d) => ({ ...d, exercises: d.exercises.map((e) => (e.id === id ? fn(e) : e)) }));
   const workoutId = mode === 'template' ? undefined : value.id;
+  const ssInfo = supersetInfo(value.exercises);
 
-  function addExercises(ids: string[]) {
+  function addExercises(ids: string[], superset = false, withId?: string) {
     const added: EntryExercise[] = ids.map((exerciseId) => {
       const ex = exercises.get(exerciseId);
       const prev = previousSets(derived.history, exerciseId, workoutId);
@@ -62,17 +66,50 @@ export function Editor<T extends Doc>({ mode, value, onChange, bar, titleExtra, 
         : [newSet({ restSeconds, done })];
       return { id: uid(), exerciseId, restSeconds, sets };
     });
-    update((d) => ({ ...d, exercises: [...d.exercises, ...added] }));
+    update((d) => {
+      if (withId) {
+        // Join the superset of `withId`: each new exercise goes in after the group.
+        let list = d.exercises;
+        for (const a of added) list = mergeInto([...list, a], a.id, withId);
+        return { ...d, exercises: list };
+      }
+      const g = superset && added.length > 1 ? uid() : undefined;
+      return { ...d, exercises: [...d.exercises, ...added.map((a) => ({ ...a, supersetGroup: g }))] };
+    });
+  }
+
+  // Dropping an exercise onto the middle of another makes a superset, like dropping a
+  // file onto a folder. Near the top or bottom edge it reorders as usual.
+  function onDragMove(e: DragMoveEvent) {
+    // Use the finger position: the dragged block's own rect was measured before the
+    // blocks collapsed, so it is unreliable.
+    const o = e.over;
+    const ev = e.activatorEvent as MouseEvent & TouchEvent;
+    const startY = ev.touches?.[0]?.clientY ?? ev.clientY;
+    let t: string | null = null;
+    if (o && o.id !== e.active.id && startY != null) {
+      const y = startY + e.delta.y;
+      if (y > o.rect.top + o.rect.height * 0.2 && y < o.rect.bottom - o.rect.height * 0.2) t = String(o.id);
+    }
+    if (t !== mergeRef.current) {
+      mergeRef.current = t;
+      setMergeTarget(t);
+      if (t) navigator.vibrate?.(8);
+    }
   }
 
   function onDragEnd(e: DragEndEvent) {
     setDragging(false);
     lastDrag.current = Date.now();
+    const target = mergeRef.current;
+    mergeRef.current = null;
+    setMergeTarget(null);
+    if (target) return update((d) => ({ ...d, exercises: mergeInto(d.exercises, String(e.active.id), target) }));
     if (!e.over || e.active.id === e.over.id) return;
     update((d) => {
       const from = d.exercises.findIndex((x) => x.id === e.active.id);
       const to = d.exercises.findIndex((x) => x.id === e.over!.id);
-      return { ...d, exercises: arrayMove(d.exercises, from, to) };
+      return { ...d, exercises: normalizeSupersets(arrayMove(d.exercises, from, to)) };
     });
   }
 
@@ -98,8 +135,12 @@ export function Editor<T extends Doc>({ mode, value, onChange, bar, titleExtra, 
               },
             }),
         },
+        { label: entry.supersetGroup ? 'Add to Superset' : 'Superset With…', onClick: () => setPicker({ supersetWith: entry.id }) },
+        ...(entry.supersetGroup
+          ? [{ label: 'Remove from Superset', onClick: () => update((d) => ({ ...d, exercises: normalizeSupersets(ungroup(d.exercises, entry.id)) })) }]
+          : []),
         { label: 'Replace Exercise', onClick: () => setPicker({ replace: entry.id }) },
-        { label: 'Remove Exercise', danger: true, onClick: () => update((d) => ({ ...d, exercises: d.exercises.filter((e) => e.id !== entry.id) })) },
+        { label: 'Remove Exercise', danger: true, onClick: () => update((d) => ({ ...d, exercises: normalizeSupersets(d.exercises.filter((e) => e.id !== entry.id)) })) },
       ],
     });
   }
@@ -146,19 +187,25 @@ export function Editor<T extends Doc>({ mode, value, onChange, bar, titleExtra, 
 
         <DndContext
           sensors={sensors}
-          collisionDetection={closestCenter}
+          collisionDetection={byPointer}
           measuring={{ droppable: { strategy: MeasuringStrategy.Always } }}
           onDragStart={() => {
             setDragging(true);
             (document.activeElement as HTMLElement | null)?.blur();
             navigator.vibrate?.(10);
           }}
-          onDragCancel={() => setDragging(false)}
+          onDragCancel={() => {
+            setDragging(false);
+            mergeRef.current = null;
+            setMergeTarget(null);
+          }}
+          onDragMove={onDragMove}
           onDragEnd={onDragEnd}
         >
-          <SortableContext items={value.exercises.map((e) => e.id)} strategy={verticalListSortingStrategy}>
+          <SortableContext items={value.exercises.map((e) => e.id)} strategy={(args) => (mergeRef.current ? null : verticalListSortingStrategy(args))}>
             {value.exercises.map((entry) => {
               const ex = exercises.get(entry.exerciseId);
+              const ss = ssInfo.get(entry.id);
               return (
                 <ExerciseBlock
                   key={entry.id}
@@ -174,6 +221,8 @@ export function Editor<T extends Doc>({ mode, value, onChange, bar, titleExtra, 
                   onTag={(items) => setMenu({ title: 'Set type', items })}
                   onOpenTimer={onOpenTimer}
                   docId={value.id}
+                  ss={ss}
+                  mergeTarget={mergeTarget === entry.id}
                 />
               );
             })}
@@ -191,7 +240,12 @@ export function Editor<T extends Doc>({ mode, value, onChange, bar, titleExtra, 
       {picker && (
         <ExercisePicker
           single={!!picker.replace}
+          supersetOnly={!!picker.supersetWith}
           onClose={() => setPicker(null)}
+          onSuperset={(ids) => {
+            setPicker(null);
+            addExercises(ids, true, picker.supersetWith);
+          }}
           onDone={(ids) => {
             setPicker(null);
             if (picker.replace) setEx(picker.replace, (e) => ({ ...e, exerciseId: ids[0] }));
@@ -241,6 +295,8 @@ function ExerciseBlock({
   onTag,
   onOpenTimer,
   docId,
+  ss,
+  mergeTarget,
 }: {
   entry: EntryExercise;
   ex: Exercise | undefined;
@@ -254,6 +310,8 @@ function ExerciseBlock({
   onTag: (items: MenuItem[]) => void;
   onOpenTimer?: () => void;
   docId: string;
+  ss?: SupersetInfo;
+  mergeTarget?: boolean;
 }) {
   const { settings } = useStore();
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: entry.id });
@@ -317,9 +375,11 @@ function ExerciseBlock({
   return (
     <div
       ref={setNodeRef}
-      className={`exblock${collapsed ? ' collapsed' : ''}${isDragging ? ' dragging' : ''}`}
+      className={`exblock${collapsed ? ' collapsed' : ''}${isDragging ? ' dragging' : ''}${ss ? ` ss ss-c${ss.color}${ss.index === 0 ? ' ss-first' : ''}${ss.index === ss.count - 1 ? ' ss-last' : ''}` : ''}${mergeTarget ? ' merge-target' : ''}`}
       style={{ transform: CSS.Translate.toString(transform), transition, zIndex: isDragging ? 5 : undefined, position: 'relative' }}
     >
+      {ss && ss.index === 0 && <div className="ss-tag">Superset {ss.label}</div>}
+      {mergeTarget && <div className="merge-hint">Drop to superset</div>}
       <div className="exhead">
         <button className="exname" {...attributes} {...listeners} onClick={onName} onContextMenu={(e) => e.preventDefault()}>
           {ex?.name ?? 'Unknown exercise'}
@@ -397,7 +457,8 @@ function ExerciseBlock({
                           unlockAudio();
                           if (s.done) return setSet(s.id, { done: false, doneAt: undefined });
                           setSet(s.id, { ...fillFromPrev(s, prev?.[i]), done: true, doneAt: Date.now() });
-                          if (mode === 'live') {
+                          // In a superset the rest comes after the last exercise of the round.
+                          if (mode === 'live' && (!ss || ss.index === ss.count - 1)) {
                             startRest(s.restSeconds, ex?.name, s.id);
                             navigator.vibrate?.(15);
                           }
@@ -603,7 +664,8 @@ function SwipeRow({ children, onDelete }: { children: ReactNode; onDelete: () =>
     if (!st) return false;
     const mx = x - st.x;
     const my = y - st.y;
-    if (!st.locked && (Math.abs(mx) > 8 || Math.abs(my) > 8)) st.locked = Math.abs(mx) > Math.abs(my) ? 'x' : 'y';
+    // Only a clearly sideways swipe slides the row; anything else is a scroll.
+    if (!st.locked && (Math.abs(mx) > 10 || Math.abs(my) > 8)) st.locked = Math.abs(mx) > Math.abs(my) * 1.5 ? 'x' : 'y';
     if (st.locked === 'x') {
       moved.current = true;
       setDx(Math.min(0, st.base + mx * SWIPE_GAIN));
@@ -634,8 +696,16 @@ function SwipeRow({ children, onDelete }: { children: ReactNode; onDelete: () =>
         settle();
       }, 160);
     };
+    // While a row slides, the list doesn't scroll.
+    const onTouchMove = (e: TouchEvent) => {
+      if (start.current?.locked === 'x' && e.cancelable) e.preventDefault();
+    };
     el.addEventListener('wheel', onWheel, { passive: false });
-    return () => el.removeEventListener('wheel', onWheel);
+    el.addEventListener('touchmove', onTouchMove, { passive: false });
+    return () => {
+      el.removeEventListener('wheel', onWheel);
+      el.removeEventListener('touchmove', onTouchMove);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -689,3 +759,22 @@ function SwipeRow({ children, onDelete }: { children: ReactNode; onDelete: () =>
   );
 }
 
+
+// The blocks collapse when a drag starts, so the dragged block's measured rect is stale.
+// Go by what is under the finger, and fall back to the nearest block.
+const byPointer: CollisionDetection = (args) => {
+  const hits = pointerWithin(args);
+  return hits.length ? hits : closestCenter(args);
+};
+
+function ungroup(list: EntryExercise[], id: string): EntryExercise[] {
+  // Taking a middle member out would split the group, so it moves to just after the group.
+  const i = list.findIndex((e) => e.id === id);
+  const g = list[i]?.supersetGroup;
+  if (!g) return list;
+  const rest = list.filter((e) => e.id !== id);
+  let end = rest.findIndex((e) => e.supersetGroup === g);
+  while (end >= 0 && rest[end + 1]?.supersetGroup === g) end++;
+  rest.splice(end + 1, 0, { ...list[i], supersetGroup: undefined });
+  return rest;
+}

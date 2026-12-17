@@ -75,6 +75,8 @@ export interface Exercise extends SyncFields {
   stickyNote?: string;
   restSeconds: number; // working sets
   warmupRestSeconds: number;
+  /** Records only count workouts started at or after this time (set by Clear Records). */
+  recordsFrom?: number;
 }
 
 export interface SetEntry {

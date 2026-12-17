@@ -98,7 +98,11 @@ export function GroupedList({ list, render }: { list: Exercise[]; render: (e: Ex
   );
 }
 
-export function ExercisePicker({ onDone, onClose, single }: { onDone: (ids: string[]) => void; onClose: () => void; single?: boolean }) {
+/**
+ * Pick exercises. `onSuperset` adds a Superset button for 2 or more picks; `supersetOnly`
+ * (adding to an existing superset) makes that the only action.
+ */
+export function ExercisePicker({ onDone, onClose, single, onSuperset, supersetOnly }: { onDone: (ids: string[]) => void; onClose: () => void; single?: boolean; onSuperset?: (ids: string[]) => void; supersetOnly?: boolean }) {
   const [q, setQ] = useState('');
   const [part, setPart] = useState('');
   const [cat, setCat] = useState('');
@@ -114,7 +118,23 @@ export function ExercisePicker({ onDone, onClose, single }: { onDone: (ids: stri
   };
 
   return (
-    <Sheet onClose={onClose}>
+    <Sheet
+      onClose={onClose}
+      footer={
+        !single && onSuperset && (supersetOnly ? sel.length >= 1 : sel.length >= 2) ? (
+          <div className="picker-actions">
+            {!supersetOnly && (
+              <button className="btn block" onClick={() => onDone(sel)}>
+                Add {sel.length} separately
+              </button>
+            )}
+            <button className="btn primary block" onClick={() => onSuperset(sel)}>
+              {supersetOnly ? `Add ${sel.length} to superset` : `Superset ${sel.length}`}
+            </button>
+          </div>
+        ) : undefined
+      }
+    >
       <div className="sheet-head">
         <button aria-label="Close" onClick={onClose}>
           <IconX />
@@ -122,8 +142,8 @@ export function ExercisePicker({ onDone, onClose, single }: { onDone: (ids: stri
         <button className="link" onClick={() => setCreating(true)}>
           New
         </button>
-        <div className="title">{single ? 'Replace Exercise' : 'Add Exercises'}</div>
-        {!single && (
+        <div className="title">{single ? 'Replace Exercise' : supersetOnly ? 'Superset With' : 'Add Exercises'}</div>
+        {!single && !supersetOnly && (
           <button className="link" disabled={!sel.length} style={{ opacity: sel.length ? 1 : 0.4 }} onClick={() => onDone(sel)}>
             Add{sel.length ? ` (${sel.length})` : ''}
           </button>

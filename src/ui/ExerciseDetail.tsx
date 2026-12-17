@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { CATEGORIES, formatSet, formatWeight, trimNum } from '../shared/model';
-import { remove, useStore } from '../store';
+import { put, remove, useStore } from '../store';
+import { PastWorkoutEditor } from './PastWorkoutEditor';
 import { Dialog, Sheet, fmtDate } from './common';
 import { ExerciseForm } from './ExerciseForm';
 import { IconX } from './icons';
@@ -10,18 +11,28 @@ import { PATTERNS } from './figure/patterns';
 import { useDerived } from './useDerived';
 
 export function ExerciseDetail({ id, onClose }: { id: string; onClose: () => void }) {
-  const { exercises, settings } = useStore();
+  const { exercises, settings, workouts } = useStore();
   const { history, records } = useDerived();
   const ex = exercises.get(id);
   const guide = ex ? guideFor(ex.name) : undefined;
   const [tab, setTab] = useState<'guide' | 'history' | 'records'>(guide ? 'guide' : 'history');
   const [editing, setEditing] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [confirmClear, setConfirmClear] = useState(false);
+  const [fixing, setFixing] = useState<string | null>(null);
   if (!ex) return null;
   const h = history.get(id) ?? [];
   const r = records.get(id);
   const u = settings.unit;
   const w = (kg: number) => formatWeight(kg, ex.category, u);
+  const rows: { label: string; value: string; at: number; workoutId: string }[] = [];
+  if (r?.bestE1rm) rows.push({ label: 'Estimated 1RM', value: w(Math.round(r.bestE1rm.value * 10) / 10), at: r.bestE1rm.at, workoutId: r.bestE1rm.workoutId });
+  if (r?.heaviest) rows.push({ label: ex.category === 'bodyweight' ? 'Most added weight' : 'Heaviest weight', value: w(r.heaviest.weight), ...r.heaviest });
+  if (r?.bestVolume) rows.push({ label: 'Best set volume', value: `${w(r.bestVolume.weight)} x ${r.bestVolume.reps}`, at: r.bestVolume.at, workoutId: r.bestVolume.workoutId });
+  if (r?.mostReps) rows.push({ label: 'Most reps', value: String(r.mostReps.reps), ...r.mostReps });
+  if (r) for (const [reps, v] of Object.entries(r.byReps)) rows.push({ label: `Best at ${reps} rep${reps === '1' ? '' : 's'}`, value: w(v.weight), ...v });
+  const openWorkout = (wid: string) => setFixing(wid);
+  const fixWorkout = fixing ? workouts.get(fixing) : undefined;
 
   return (
     <Sheet onClose={onClose}>
@@ -106,50 +117,39 @@ export function ExerciseDetail({ id, onClose }: { id: string; onClose: () => voi
             ))
           ))}
         {tab === 'records' && (
-          <table className="records">
-            <tbody>
-              {r?.bestE1rm && (
-                <tr>
-                  <td>Estimated 1RM</td>
-                  <td>{w(Math.round(r.bestE1rm.value * 10) / 10)}</td>
-                </tr>
-              )}
-              {r?.heaviest && (
-                <tr>
-                  <td>Heaviest weight</td>
-                  <td>{w(r.heaviest.weight)}</td>
-                </tr>
-              )}
-              {r?.bestVolume && (
-                <tr>
-                  <td>Best set volume</td>
-                  <td>
-                    {w(r.bestVolume.weight)} x {r.bestVolume.reps}
-                  </td>
-                </tr>
-              )}
-              {r?.mostReps && (
-                <tr>
-                  <td>Most reps</td>
-                  <td>{r.mostReps.reps}</td>
-                </tr>
-              )}
-              {r &&
-                Object.entries(r.byReps).map(([reps, v]) => (
-                  <tr key={reps}>
-                    <td>Best at {reps} rep{reps === '1' ? '' : 's'}</td>
+          <>
+            <table className="records">
+              <tbody>
+                {rows.map((row) => (
+                  <tr key={row.label} className="rec-row" onClick={() => openWorkout(row.workoutId)}>
+                    <td>{row.label}</td>
                     <td>
-                      {w(v.weight)} <span className="muted small">{fmtDate(v.at)}</span>
+                      {row.value} <span className="muted small">{fmtDate(row.at)}</span>
                     </td>
                   </tr>
                 ))}
-              {!r && (
-                <tr>
-                  <td className="muted">No records yet</td>
-                </tr>
-              )}
-            </tbody>
-          </table>
+                {!rows.length && (
+                  <tr>
+                    <td className="muted">{ex.recordsFrom ? 'Records will fill in from your next workout' : 'No records yet'}</td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+            {rows.length > 0 && <p className="muted small">Tap a record to open the workout it came from and fix the set.</p>}
+            {ex.recordsFrom != null && (
+              <p className="muted small">
+                Counting since {fmtDate(ex.recordsFrom)}.{' '}
+                <button className="link" onClick={() => void put('exercises', { ...ex, recordsFrom: undefined })}>
+                  Bring back all-time records
+                </button>
+              </p>
+            )}
+            {rows.length > 0 && (
+              <button className="btn block" style={{ marginTop: 12 }} onClick={() => setConfirmClear(true)}>
+                Clear Records
+              </button>
+            )}
+          </>
         )}
         <div style={{ marginTop: 32 }}>
           <button className="btn danger block" onClick={() => setConfirmDelete(true)}>
@@ -159,6 +159,25 @@ export function ExerciseDetail({ id, onClose }: { id: string; onClose: () => voi
         <p className="muted small">Estimated 1RM uses Brzycki on sets of 12 reps or fewer. {trimNum(h.reduce((n, x) => n + x.sets.length, 0))} sets logged.</p>
       </div>
       {editing && <ExerciseForm existing={ex} onClose={() => setEditing(false)} onSaved={() => setEditing(false)} />}
+      {fixWorkout && <PastWorkoutEditor initial={fixWorkout} onClose={() => setFixing(null)} />}
+      {confirmClear && (
+        <Dialog
+          title="Clear records?"
+          text={`Records for ${ex.name} start again from your next workout with it. Past workouts and their sets stay as they are. You can bring the old records back later.`}
+          onClose={() => setConfirmClear(false)}
+          actions={[
+            {
+              label: 'Clear Records',
+              kind: 'danger',
+              onClick: () => {
+                void put('exercises', { ...ex, recordsFrom: Date.now() });
+                setConfirmClear(false);
+              },
+            },
+            { label: 'Cancel', onClick: () => setConfirmClear(false) },
+          ]}
+        />
+      )}
       {confirmDelete && (
         <Dialog
           title="Delete exercise?"
