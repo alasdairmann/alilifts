@@ -308,8 +308,11 @@ table { width: 100%; border-collapse: collapse; }
 .guide .attn { font-weight: 600; margin-bottom: 4px; }
 .guide ul { margin: 0 0 14px; padding-left: 20px; line-height: 1.45; }
 .guide li { margin-bottom: 4px; }
-.guide .muscles { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 8px; }
-.guide svg.musclemap { width: 62%; max-width: 260px; height: auto; }
+.guide .figure-card { padding: 0; overflow: hidden; }
+.guide .figure3d { width: 100%; aspect-ratio: 4 / 3; display: block; cursor: grab; }
+.guide .legend { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 4px 10px 8px; }
+.guide .legend .key { margin: 0 3px 0 0; }
+.guide .legend .hint { margin-left: auto; opacity: 0.7; }
 .guide .key { display: inline-block; width: 10px; height: 10px; border-radius: 3px; vertical-align: -1px; margin-left: 6px; }
 .guide .key.hot { background: #f08400; }
 .guide .key.warm { background: #f7b062; }

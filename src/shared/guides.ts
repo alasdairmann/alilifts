@@ -161,10 +161,10 @@ g('Band Pull Apart', 'band-pull-apart', 'Pulling a band apart in front of the ch
   'Pull the band apart until it touches the chest',
   'Keep the ribs down; do not arch back to finish',
 ]);
-g('Rotator Cuff Dumbbell Raise', 'rotator-cuff', 'An external rotation with the elbow at the side that strengthens the rotator cuff muscles behind the shoulder.', [
-  'Keep the elbow pinned to the side, bent at 90 degrees',
-  'Rotate the forearm outwards like a gate opening, without the elbow drifting',
-  'Go light and slow; this is about control, not load',
+g('Rotator Cuff Dumbbell Raise', 'rotator-cuff', 'Standing with your back against a wall, elbows out at shoulder height, rotating the dumbbells from pointing forward to pointing up strengthens the rotator cuff behind the shoulder.', [
+  'Back, head and upper arms against the wall the whole time',
+  'Elbows stay at shoulder height and bent at 90 degrees; only the forearms rotate',
+  'Go light and slow, and stop if the front of the shoulder pinches',
 ]);
 
 // ---------- Back ----------
@@ -564,9 +564,9 @@ g('Dragonflag', 'dragon-flag', 'An advanced move where the body stays rigid from
   'Keep a straight line from shoulders to toes, no bending at the hips',
   'Lower as slowly as you can control',
 ]);
-g('Dragonfly', 'dragonfly', 'A bent-knee dragon flag that builds up to the full version, for the abs.', [
-  'Grip the bench behind the head and lift the hips off it',
-  'Keep the knees bent and the hips extended, not piked',
+g('Dragonfly', 'dragon-flag', 'A dragon flag with straight legs: the body stays rigid from the shoulders down as it lowers and lifts, for the abs.', [
+  'Only the upper back stays on the bench; grip firmly behind the head',
+  'Legs straight and together, no bend at the hips or knees',
   'Lower slowly and stop before the lower back touches',
 ]);
 g('Crunch (Machine)', 'crunch-machine', 'A machine crunch for the abs.', [
@@ -589,10 +589,10 @@ g('Cable Woodchop', 'woodchop', 'A diagonal cable chop from high to low that tra
   'Pivot the back foot so the hips can turn',
   'Control the return; do not let the cable whip you back',
 ]);
-g('Windmill', 'windmill', 'Hanging windshield wipers: legs raised to the bar and swung from side to side, for the obliques and abs.', [
-  'Raise the legs to the bar before rotating',
-  'Swing side to side under control, keeping the legs together',
-  'Keep the grip and shoulders engaged; do not swing the whole body',
+g('Windmill', 'windmill', 'Hanging windshield wipers in a full circle: straight legs raised and traced round in a big circle, for the obliques and abs.', [
+  'Legs straight and together; draw the biggest circle you can control',
+  'Keep the shoulders engaged so the body does not swing',
+  'Alternate the direction each set',
 ]);
 g('Side Plank Hip Dip', 'side-plank-dip', 'A side plank with the hips dipping and lifting, for the obliques.', [
   'Elbow under the shoulder, body in a straight line',

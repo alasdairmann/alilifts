@@ -1,4 +1,5 @@
-import type { Pattern, Prop } from './ExerciseFigure';
+import type { Prop } from './ExerciseFigure';
+import type { Pattern3D as Pattern } from '../figure3d/Figure3D';
 import type { FrontPose, LimbF, SidePose } from './rig';
 
 // One pattern per movement; several exercises can share one. The floor is y = 0.
@@ -187,6 +188,22 @@ function split(props: Prop[], deep: boolean): Pattern {
   };
 }
 
+function windmill(): Pattern {
+  const base = back({ arm: { u: 162, f: 172 }, anchor: ['handL', -22, -205] });
+  const n = 8;
+  const axis = [0, 0.5, 0.866];
+  const e2 = [0, 0.866, -0.5];
+  const c = (38 * Math.PI) / 180;
+  const extra = Array.from({ length: n }, (_, i) => {
+    const f = (i / n) * Math.PI * 2;
+    const d: [number, number, number] = [0, 1, 2].map(
+      (k) => axis[k] * Math.cos(c) + (Math.cos(f) * (k === 0 ? 1 : 0) + Math.sin(f) * e2[k]) * Math.sin(c),
+    ) as [number, number, number];
+    return { dir: { ThL: d, ThR: d, SL: d, SR: d } };
+  });
+  return { loop: true, dur: 4, az: 35, frames: extra.map(() => base), extra, props: [bar(-205, -45, 45)] };
+}
+
 // ---- the patterns ----
 
 export const PATTERNS: Record<string, Pattern> = {
@@ -245,7 +262,7 @@ export const PATTERNS: Record<string, Pattern> = {
       side({ t: 18, ua: [-4, -4], fa: [2, 2], th: [30, 30], sh: [-60, -60], anchor: ['wristN', 0, -100] }),
       side({ t: 28, ua: [-78, -78], fa: [0, 0], th: [40, 40], sh: [-50, -50], anchor: ['wristN', 0, -100] }),
     ],
-    props: [rect(-30, -102, 50, 4, 0), rect(14, -100, 4, 100)],
+    props: [{ k: 'dipbars' }],
   },
   'chest-fly': {
     floor: 0,
@@ -305,11 +322,15 @@ export const PATTERNS: Record<string, Pattern> = {
     frames: [front({ arm: { u: 88, su: 0.25, f: 90, sf: 0.25 } }), front({ arm: { u: 90, f: 90 } })],
     props: [{ k: 'line', from: 'handL', to: 'handR', w: 1.3, front: true }],
   },
+  // External rotation with the back against a wall: elbows out at shoulder height,
+  // forearms turn from pointing forward to pointing up.
   'rotator-cuff': {
     floor: 0,
-    frames: [front({ arm: [{ u: 4, f: 90, sf: -0.55 }, { u: 8, f: 6 }] }), front({ arm: [{ u: 4, f: 90, sf: 0.9 }, { u: 8, f: 6 }] })],
-    props: [db('handL')],
+    az: 62,
+    frames: [front({ arm: { u: 88, f: 180, sf: 0.06 } }), front({ arm: { u: 88, f: 180, sf: 1 } })],
+    props: [{ k: 'wall' }, db('handL'), db('handR')],
   },
+
 
   // ---------- back ----------
   'lat-pulldown': pulldown([cable('handMid', [0, -170]), { k: 'line', from: 'handL', to: 'handR', w: 2.2, front: true }, bar(-170, -10, 10)]),
@@ -640,15 +661,7 @@ export const PATTERNS: Record<string, Pattern> = {
     ],
     props: [...bench(-70, 30, -50), grip('handN')],
   },
-  dragonfly: {
-    floor: 0,
-    dur: 3.6,
-    frames: [
-      side({ t: -100, h: -90, ua: [-94, -94], fa: [-80, -80], th: [100, 100], sh: [20, 20], ft: [-20, -20], anchor: ['shoulder', -10, -55] }),
-      side({ t: -160, h: -110, ua: [-94, -94], fa: [-80, -80], th: [170, 170], sh: [80, 80], ft: [-80, -80], anchor: ['shoulder', -10, -55] }),
-    ],
-    props: [...bench(-70, 30, -50), grip('handN')],
-  },
+
   'crunch-machine': {
     floor: 0,
     frames: [side({ ...SEATED, t: -6, ua: [30, 30], fa: [160, 160] }), side({ ...SEATED, t: 40, h: 60, ua: [60, 60], fa: [-170, -170] })],
@@ -676,14 +689,9 @@ export const PATTERNS: Record<string, Pattern> = {
     ],
     props: [cable('handR', [60, -170]), pulley(60, -170), grip('handR')],
   },
-  windmill: {
-    dur: 3.6,
-    frames: [
-      front({ arm: { u: 162, f: 172 }, leg: [{ u: 158, f: 158, su: 0.55, sf: 0.55 }, { u: -150, f: -150, su: 0.55, sf: 0.55 }], tilt: -8, anchor: ['handL', -22, -205] }),
-      front({ arm: { u: 162, f: 172 }, leg: [{ u: 210, f: 210, su: 0.55, sf: 0.55 }, { u: -202, f: -202, su: 0.55, sf: 0.55 }], tilt: 8, anchor: ['handL', -22, -205] }),
-    ],
-    props: [bar(-205, -45, 45)],
-  },
+  // Hanging windshield wipers in a full circle: straight legs raised, tracing a cone.
+  windmill: windmill(),
+
   'side-plank-dip': {
     floor: 0,
     frames: [

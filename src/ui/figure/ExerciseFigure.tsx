@@ -12,7 +12,9 @@ export type Prop =
   | { k: 'db'; at: Joint; a?: number; end?: boolean; front?: boolean } // dumbbell; end = seen end-on
   | { k: 'plate'; at: Joint; r?: number; front?: boolean } // barbell plate seen end-on
   | { k: 'pad'; at: Ref; w: number; h: number; a?: number; front?: boolean }
-  | { k: 'grip'; at: Joint; front?: boolean }; // small handle under the hand
+  | { k: 'grip'; at: Joint; front?: boolean } // small handle under the hand
+  | { k: 'wall'; front?: boolean } // a wall just behind the body (3D only)
+  | { k: 'dipbars'; front?: boolean }; // parallel bars under both hands (3D only)
 
 export interface Pattern {
   frames: Pose[];
@@ -225,6 +227,9 @@ function PropShape({ p, s }: { p: Prop; s: Solved }) {
       const [x, y] = refPt(s, p.at);
       return <circle cx={x} cy={y} r={2} fill={C.kitDark} />;
     }
+    case 'wall':
+    case 'dipbars':
+      return null;
   }
 }
 

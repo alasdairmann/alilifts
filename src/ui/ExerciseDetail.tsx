@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Suspense, lazy, useState } from 'react';
 import { CATEGORIES, formatSet, formatWeight, trimNum } from '../shared/model';
 import { put, remove, useStore } from '../store';
 import { PastWorkoutEditor } from './PastWorkoutEditor';
@@ -6,9 +6,11 @@ import { Dialog, Sheet, fmtDate } from './common';
 import { ExerciseForm } from './ExerciseForm';
 import { IconX } from './icons';
 import { guideFor } from '../shared/guides';
-import { ExerciseFigure, MuscleMap } from './figure/ExerciseFigure';
 import { PATTERNS } from './figure/patterns';
 import { useDerived } from './useDerived';
+
+// three.js is big, so the 3D figure loads only when a guide is opened
+const Figure3D = lazy(() => import('./figure3d/Figure3D'));
 
 export function ExerciseDetail({ id, onClose }: { id: string; onClose: () => void }) {
   const { exercises, settings, workouts } = useStore();
@@ -66,7 +68,22 @@ export function ExerciseDetail({ id, onClose }: { id: string; onClose: () => voi
             <div className="guide">
               {PATTERNS[guide.pattern] && (
                 <div className="figure-card">
-                  <ExerciseFigure pattern={PATTERNS[guide.pattern]} parts={ex.bodyParts} />
+                  <Suspense fallback={<div className="figure3d" />}>
+                    <Figure3D pattern={PATTERNS[guide.pattern]} parts={ex.bodyParts} />
+                  </Suspense>
+                  {ex.bodyParts.length > 0 && (
+                    <div className="small legend">
+                      <span>
+                        <span className="key hot" /> {ex.bodyParts[0]}
+                      </span>
+                      {ex.bodyParts.length > 1 && (
+                        <span>
+                          <span className="key warm" /> {ex.bodyParts.slice(1).join(', ')}
+                        </span>
+                      )}
+                      <span className="hint">Drag to turn</span>
+                    </div>
+                  )}
                 </div>
               )}
               <p className="lead">{guide.lead}</p>
@@ -76,20 +93,6 @@ export function ExerciseDetail({ id, onClose }: { id: string; onClose: () => voi
                   <li key={t}>{t}</li>
                 ))}
               </ul>
-              {ex.bodyParts.length > 0 && (
-                <div className="figure-card muscles">
-                  <MuscleMap parts={ex.bodyParts} />
-                  <div className="small">
-                    <span className="key hot" /> {ex.bodyParts[0]}
-                    {ex.bodyParts.length > 1 && (
-                      <>
-                        {' '}
-                        <span className="key warm" /> {ex.bodyParts.slice(1).join(', ')}
-                      </>
-                    )}
-                  </div>
-                </div>
-              )}
             </div>
           ) : (
             <div className="empty">No guide for this exercise yet</div>
