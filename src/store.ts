@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import type { TimerSoundId } from './timer';
 import { db, type OutboxEntry } from './db';
 import {
   COLLECTIONS,
@@ -14,15 +15,23 @@ import {
 export interface Settings {
   unit: 'kg' | 'lb';
   defaultRest: number;
-  timerSound: boolean;
+  timerSound: TimerSoundId;
+  soundOnSilent: boolean;
   timerVibrate: boolean;
   finishPrompt: boolean;
+}
+
+/** Older versions stored timerSound as on/off. */
+function normalizeSettings(s: Settings): Settings {
+  const v = s.timerSound as unknown;
+  return typeof v === 'boolean' ? { ...s, timerSound: v ? 'chime' : 'off' } : s;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
   unit: 'kg',
   defaultRest: DEFAULT_REST,
-  timerSound: true,
+  timerSound: 'chime',
+  soundOnSilent: false,
   timerVibrate: true,
   finishPrompt: true,
 };
@@ -87,7 +96,7 @@ export async function loadStore() {
     exercises: new Map(exercises.map((x) => [x.id, normalizeExercise(x)])),
     templates: new Map(templates.map((x) => [x.id, x])),
     workouts: new Map(workouts.map((x) => [x.id, x])),
-    settings: { ...DEFAULT_SETTINGS, ...((settings as Partial<Settings>) ?? {}) },
+    settings: normalizeSettings({ ...DEFAULT_SETTINGS, ...((settings as Partial<Settings>) ?? {}) }),
     sync: { ...state.sync, pending: outbox, lastSync: (lastSync as number) ?? null },
   });
 }

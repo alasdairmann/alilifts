@@ -69,35 +69,90 @@ export function useRestTimer(): RestTimer | null {
 let ctx: AudioContext | null = null;
 export function unlockAudio() {
   try {
-    ctx ??= new AudioContext();
+    if (!ctx) {
+      setPlayOnSilent(getState().settings.soundOnSilent);
+      ctx = new AudioContext();
+    }
     if (ctx.state === 'suspended') void ctx.resume();
   } catch {
     /* no audio */
   }
 }
 
-function beep(at: number, freq: number, dur: number) {
-  if (!ctx) return;
-  const o = ctx.createOscillator();
-  const g = ctx.createGain();
-  o.frequency.value = freq;
-  o.type = 'sine';
-  g.gain.setValueAtTime(0.0001, at);
-  g.gain.exponentialRampToValueAtTime(0.6, at + 0.02);
-  g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
-  o.connect(g).connect(ctx.destination);
-  o.start(at);
-  o.stop(at + dur + 0.05);
+export type TimerSoundId = 'chime' | 'marimba' | 'woodblock' | 'rising' | 'bell' | 'off';
+export const TIMER_SOUNDS: { id: TimerSoundId; label: string }[] = [
+  { id: 'chime', label: 'Soft chime' },
+  { id: 'marimba', label: 'Marimba' },
+  { id: 'woodblock', label: 'Wood block' },
+  { id: 'rising', label: 'Three rising notes' },
+  { id: 'bell', label: 'Ding ding (like Strong)' },
+  { id: 'off', label: 'Off' },
+];
+
+/**
+ * One struck note: a few sine partials with their own decays, which is what makes a
+ * synthesised tone sound like a chime or a mallet rather than a beep.
+ */
+function note(c: AudioContext, at: number, freq: number, partials: [ratio: number, gain: number, decay: number][], volume: number) {
+  const out = c.createGain();
+  out.gain.value = volume;
+  out.connect(c.destination);
+  for (const [ratio, gain, decay] of partials) {
+    const o = c.createOscillator();
+    const g = c.createGain();
+    o.type = 'sine';
+    o.frequency.value = freq * ratio;
+    g.gain.setValueAtTime(0.0001, at);
+    g.gain.exponentialRampToValueAtTime(gain, at + 0.006);
+    g.gain.exponentialRampToValueAtTime(0.0001, at + decay);
+    o.connect(g).connect(out);
+    o.start(at);
+    o.stop(at + decay + 0.05);
+  }
+}
+
+const CHIME: [number, number, number][] = [[1, 1, 2.2], [2.76, 0.25, 0.9], [5.4, 0.08, 0.4]];
+const MARIMBA: [number, number, number][] = [[1, 1, 0.7], [4, 0.35, 0.18], [9.8, 0.08, 0.06]];
+const WOOD: [number, number, number][] = [[1, 1, 0.09], [2.3, 0.5, 0.05], [4.1, 0.2, 0.03]];
+const BELL: [number, number, number][] = [[1, 1, 0.6], [2, 0.4, 0.4], [3, 0.2, 0.25]];
+
+export function playTimerSound(id: TimerSoundId) {
+  if (!ctx || id === 'off') return;
+  const c = ctx;
+  const t = c.currentTime + 0.02;
+  switch (id) {
+    case 'chime':
+      note(c, t, 1318.5, CHIME, 0.22); // E6, one soft strike
+      break;
+    case 'marimba':
+      note(c, t, 523.25, MARIMBA, 0.45); // C5
+      note(c, t + 0.16, 783.99, MARIMBA, 0.4); // G5
+      break;
+    case 'woodblock':
+      note(c, t, 880, WOOD, 0.5);
+      note(c, t + 0.14, 880, WOOD, 0.4);
+      break;
+    case 'rising':
+      note(c, t, 523.25, CHIME, 0.15);
+      note(c, t + 0.18, 659.25, CHIME, 0.15);
+      note(c, t + 0.36, 783.99, CHIME, 0.18);
+      break;
+    case 'bell':
+      note(c, t, 1760, BELL, 0.35);
+      note(c, t + 0.28, 1760, BELL, 0.35);
+      break;
+  }
+}
+
+/** iOS mutes web audio when the ring switch is on silent unless the page asks for "playback". */
+export function setPlayOnSilent(on: boolean) {
+  const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
+  if (session) session.type = on ? 'playback' : 'auto';
 }
 
 function alertEnd() {
   const { settings } = getState();
-  if (settings.timerSound && ctx && document.visibilityState === 'visible') {
-    const t = ctx.currentTime;
-    beep(t, 880, 0.18);
-    beep(t + 0.25, 880, 0.18);
-    beep(t + 0.5, 1320, 0.35);
-  }
+  if (document.visibilityState === 'visible') playTimerSound(settings.timerSound);
   if (settings.timerVibrate && 'vibrate' in navigator) navigator.vibrate?.([200, 100, 200]);
 }
 

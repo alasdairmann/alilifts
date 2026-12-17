@@ -1,3 +1,4 @@
+import { TIMER_SOUNDS, playTimerSound, setPlayOnSilent, unlockAudio, type TimerSoundId } from '../timer';
 import { useRef, useState } from 'react';
 import type { Exercise, Template, Workout } from '../shared/model';
 import { putMany, saveSettings, snapshot, useStore } from '../store';
@@ -66,8 +67,50 @@ export function SettingsTab() {
           </select>
         </label>
         <label>
-          <span style={{ flex: 1 }}>Timer sound</span>
-          <input type="checkbox" className="switch" checked={settings.timerSound} onChange={(e) => void saveSettings({ timerSound: e.target.checked })} />
+          <span style={{ flex: 1 }}>Rest finished sound</span>
+          <select
+            value={settings.timerSound}
+            onChange={(e) => {
+              const id = e.target.value as TimerSoundId;
+              void saveSettings({ timerSound: id });
+              unlockAudio();
+              playTimerSound(id);
+            }}
+          >
+            {TIMER_SOUNDS.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          <span style={{ flex: 1 }}>Preview sound</span>
+          <button
+            className="btn sm"
+            onClick={(e) => {
+              e.preventDefault();
+              unlockAudio();
+              playTimerSound(settings.timerSound);
+            }}
+          >
+            Play
+          </button>
+        </label>
+        <label>
+          <span style={{ flex: 1 }}>
+            Play sound with phone on silent
+            <div className="muted small">Can pause music from other apps</div>
+          </span>
+          <input
+            type="checkbox"
+            className="switch"
+            checked={settings.soundOnSilent}
+            onChange={(e) => {
+              void saveSettings({ soundOnSilent: e.target.checked });
+              setPlayOnSilent(e.target.checked);
+            }}
+          />
         </label>
         <label>
           <span style={{ flex: 1 }}>Timer vibration</span>
