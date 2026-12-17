@@ -11,6 +11,7 @@ import { ExerciseDetail } from './ExerciseDetail';
 import { ExercisePicker } from './ExercisePicker';
 import { IconCheck } from './icons';
 import { NumInput } from './NumInput';
+import { popDeleted, pushDeleted, useDeletedCount } from '../undo';
 import { useDerived } from './useDerived';
 
 export type EditorMode = 'template' | 'live' | 'past';
@@ -172,6 +173,7 @@ export function Editor<T extends Doc>({ mode, value, onChange, bar, titleExtra, 
                   onRest={(title, v, done) => setRest({ title, value: v, done })}
                   onTag={(items) => setMenu({ title: 'Set type', items })}
                   onOpenTimer={onOpenTimer}
+                  docId={value.id}
                 />
               );
             })}
@@ -238,6 +240,7 @@ function ExerciseBlock({
   onRest,
   onTag,
   onOpenTimer,
+  docId,
 }: {
   entry: EntryExercise;
   ex: Exercise | undefined;
@@ -250,6 +253,7 @@ function ExerciseBlock({
   onRest: (title: string, v: number, done: (s: number) => void) => void;
   onTag: (items: MenuItem[]) => void;
   onOpenTimer?: () => void;
+  docId: string;
 }) {
   const { settings } = useStore();
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: entry.id });
@@ -262,24 +266,24 @@ function ExerciseBlock({
 
   const setSet = (id: string, patch: Partial<SetEntry>) => onChange((e) => ({ ...e, sets: e.sets.map((s) => (s.id === id ? { ...s, ...patch } : s)) }));
   const timer = useRestTimer();
-  // Deleted sets, newest last, so a mistake can be undone (swipe right on Add Set).
-  const deleted = useRef<{ set: SetEntry; index: number }[]>([]);
-  const [, bump] = useState(0);
+  // Deleted sets are kept per exercise (and survive restarts) so a mistake can be undone.
+  const canUndo = useDeletedCount(entry.exerciseId) > 0;
   const removeSet = (id: string) => {
     if (timer?.setId === id) skipRest();
     const index = entry.sets.findIndex((s) => s.id === id);
-    if (index >= 0) deleted.current.push({ set: entry.sets[index], index });
-    bump((x) => x + 1);
+    if (index >= 0) pushDeleted(entry.exerciseId, entry.sets[index], index, docId);
     onChange((e) => ({ ...e, sets: e.sets.filter((s) => s.id !== id) }));
   };
   const undoDelete = () => {
-    const d = deleted.current.pop();
+    const d = popDeleted(entry.exerciseId);
     if (!d) return;
-    bump((x) => x + 1);
     navigator.vibrate?.(10);
     onChange((e) => {
       const sets = [...e.sets];
-      sets.splice(Math.min(d.index, sets.length), 0, d.set);
+      // A set from an earlier workout comes back as not done, with a fresh id.
+      const back = e.sets.some((s) => s.id === d.set.id) ? null : d.from === docId ? d.set : { ...d.set, id: uid(), done: mode === 'template' ? undefined : false, doneAt: undefined };
+      if (!back) return e;
+      sets.splice(Math.min(d.index, sets.length), 0, back);
       return { ...e, sets };
     });
   };
@@ -290,8 +294,7 @@ function ExerciseBlock({
       const done = mode === 'template' ? undefined : false;
       // Numbers come from, in order: the set just deleted, the same set last time, or
       // (in a template) the set above. Otherwise the fields stay empty and show a dash.
-      const d = deleted.current.pop();
-      if (d) bump((x) => x + 1);
+      const d = popDeleted(entry.exerciseId);
       const from = d?.set ?? prev?.[i] ?? (mode === 'template' ? last : undefined);
       const s = newSet({
         restSeconds: e.restSeconds,
@@ -429,7 +432,7 @@ function ExerciseBlock({
               </div>
             ))}
           </div>
-          <AddSetButton rest={entry.restSeconds} canUndo={deleted.current.length > 0} onAdd={addSet} onUndo={undoDelete} />
+          <AddSetButton rest={entry.restSeconds} canUndo={canUndo} onAdd={addSet} onUndo={undoDelete} />
         </>
       )}
     </div>

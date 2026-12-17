@@ -203,6 +203,19 @@ export function SettingsTab() {
         />
       )}
       {error && <Dialog title="Could not read file" text={error} actions={[{ label: 'OK', onClick: () => setError(null) }]} />}
+      <div className="muted small version">
+        Version {__BUILD__}
+        <button
+          className="link"
+          onClick={async () => {
+            const reg = await navigator.serviceWorker?.getRegistration();
+            await reg?.update().catch(() => {});
+            location.reload();
+          }}
+        >
+          Check for update
+        </button>
+      </div>
     </div>
   );
 }

@@ -277,3 +277,5 @@ table { width: 100%; border-collapse: collapse; }
 @keyframes burst { 0% { opacity: 1; transform: translate(0,0) rotate(0); } 100% { opacity: 0; transform: translate(var(--x), calc(var(--y) + 60px)) rotate(var(--r)); } }
 @keyframes pop { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 .hcard .pr-ic { color: #e0a000; vertical-align: -2px; margin-left: 4px; }
+
+.version { text-align: center; margin: 24px 0 8px; display: flex; flex-direction: column; gap: 6px; align-items: center; }
