@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { applyValues, compareToTemplate, rebuildTemplate, type FinishPrompt } from '../shared/finish';
+import { applyValues, compareToTemplate, idleEnd, rebuildTemplate, type FinishPrompt } from '../shared/finish';
 import { templateFromWorkout } from '../shared/importStrong';
 import { formatDuration, formatRest, type Workout } from '../shared/model';
 import { getState, live, put, remove, useStore } from '../store';
 import { adjustRest, keepAwake, skipRest, startRest, useRestTimer } from '../timer';
-import { Dialog, RestPicker, Sheet, fmtDate, useTick, type DialogAction } from './common';
+import { Dialog, RestPicker, Sheet, fmtDate, fmtMinutes, useTick, type DialogAction } from './common';
 import { Editor } from './Editor';
 import { attachSwipeDown } from './swipeDown';
 import { IconCal, IconClock, IconDown, IconTimer } from './icons';
@@ -99,6 +99,8 @@ export function LiveWorkout({ w, onMinimise, onFinished }: { w: Workout; onMinim
   const { templates, settings } = useStore();
   const [timerOpen, setTimerOpen] = useState(false);
   const [dlg, setDlg] = useState<null | { title: string; text?: string; actions: DialogAction[] }>(null);
+  // When the workout really ended, if Finish came long after the last activity.
+  const endAt = useRef<number | null>(null);
   const minimiseRef = useRef(onMinimise);
   minimiseRef.current = onMinimise;
   useTick(1000);
@@ -109,7 +111,7 @@ export function LiveWorkout({ w, onMinimise, onFinished }: { w: Workout; onMinim
   }, []);
 
   const finalize = async (done: Workout, choice: 'keep' | 'values' | 'structure' | 'new') => {
-    const ended = Date.now();
+    const ended = endAt.current ?? Date.now();
     const final: Workout = { ...done, endedAt: ended, durationMinutes: Math.round((ended - done.startedAt) / 60000) };
     await put('workouts', final);
     const t = final.templateId ? templates.get(final.templateId) : undefined;
@@ -179,6 +181,38 @@ export function LiveWorkout({ w, onMinimise, onFinished }: { w: Workout; onMinim
   };
 
   const finishChecked = () => {
+    const idle = idleEnd(w, Date.now());
+    if (!idle) {
+      endAt.current = null;
+      return finishSets();
+    }
+    const clock = (t: number) => new Date(t).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+    const dur = (t: number) => fmtMinutes(Math.round((t - w.startedAt) / 60000));
+    setDlg({
+      title: `End at ${clock(idle.endAt)}?`,
+      text: `Nothing was ticked for ${fmtMinutes(Math.round((idle.resumedAt - idle.lastActive) / 60000))} after ${clock(idle.lastActive)}${new Date(idle.lastActive).toDateString() !== new Date().toDateString() ? ` on ${fmtDate(idle.lastActive)}` : ''}. Count the workout as ${dur(idle.endAt)} instead of ${dur(Date.now())}?`,
+      actions: [
+        {
+          label: `Use ${dur(idle.endAt)}`,
+          kind: 'primary',
+          onClick: () => {
+            endAt.current = idle.endAt;
+            finishSets();
+          },
+        },
+        {
+          label: `Keep ${dur(Date.now())}`,
+          onClick: () => {
+            endAt.current = null;
+            finishSets();
+          },
+        },
+        { label: 'Cancel', onClick: () => setDlg(null) },
+      ],
+    });
+  };
+
+  const finishSets = () => {
     const unfinished = w.exercises.reduce((n, e) => n + e.sets.filter((s) => !s.done).length, 0);
     const doneOnly = (complete: boolean): Workout => ({
       ...w,
@@ -186,7 +220,7 @@ export function LiveWorkout({ w, onMinimise, onFinished }: { w: Workout; onMinim
         .map((e) => ({
           ...e,
           sets: complete
-            ? e.sets.filter((s) => s.done || s.weight != null || s.reps != null || s.seconds != null || s.distance != null).map((s) => (s.done ? s : { ...s, done: true, doneAt: Date.now() }))
+            ? e.sets.filter((s) => s.done || s.weight != null || s.reps != null || s.seconds != null || s.distance != null).map((s) => (s.done ? s : { ...s, done: true, doneAt: endAt.current ?? Date.now() }))
             : e.sets.filter((s) => s.done),
         }))
         .filter((e) => e.sets.length),
