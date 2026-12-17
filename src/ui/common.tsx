@@ -1,5 +1,6 @@
 import { createPortal } from 'react-dom';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { formatRest, formatRestDigits, restFromDigits } from '../shared/model';
 
 /**
  * Bottom sheet. Rendered into <body> so it always sits above the tab bar: on iOS a fixed
@@ -59,9 +60,9 @@ export interface DialogAction {
   onClick: () => void;
 }
 
-export function Dialog({ title, text, actions, children, onClose }: { title: string; text?: string; actions: DialogAction[]; children?: ReactNode; onClose?: () => void }) {
+export function Dialog({ title, text, actions, children, onClose, top }: { title: string; text?: string; actions: DialogAction[]; children?: ReactNode; onClose?: () => void; top?: boolean }) {
   return createPortal(
-    <div className="dialog-backdrop" onClick={(e) => e.target === e.currentTarget && onClose?.()}>
+    <div className={`dialog-backdrop${top ? ' top' : ''}`} onClick={(e) => e.target === e.currentTarget && onClose?.()}>
       <div className="dialog" role="dialog" aria-label={title}>
         <h3>{title}</h3>
         {text && <p>{text}</p>}
@@ -106,17 +107,56 @@ export function Prompt({ title, initial = '', multiline, placeholder, onDone, on
 
 export const REST_OPTIONS = [0, 15, 30, 45, 60, 75, 90, 105, 120, 150, 180, 210, 240, 300];
 
+/**
+ * Rest time entry with the number pad. Digits fill from the right: up to two are seconds,
+ * a third adds the colon (1:30). Seconds over 59 roll over on Done (2:61 becomes 3:01).
+ */
 export function RestPicker({ title, value, onDone, onClose }: { title: string; value: number; onDone: (s: number) => void; onClose: () => void }) {
+  const [digits, setDigits] = useState('');
+  const ref = useRef<HTMLInputElement>(null);
+  useEffect(() => ref.current?.focus(), []);
+  const current = value ? formatRest(value) : 'Off';
+  const done = () => onDone(digits ? restFromDigits(digits) : value);
+  const shown = formatRestDigits(digits);
   return (
-    <Menu
+    <Dialog
       title={title}
+      top
       onClose={onClose}
-      items={REST_OPTIONS.map((s) => ({
-        label: s === 0 ? 'Off' : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}${s === value ? '  ✓' : ''}`,
-        accent: s === value,
-        onClick: () => onDone(s),
-      }))}
-    />
+      actions={[
+        { label: digits ? `Set ${formatRest(restFromDigits(digits))}` : 'Done', kind: 'primary', onClick: done },
+        { label: 'Turn Off', onClick: () => onDone(0) },
+        { label: 'Cancel', onClick: onClose },
+      ]}
+    >
+      <div className="form" style={{ marginBottom: 6 }}>
+        <input
+          ref={ref}
+          className="rest-entry"
+          aria-label="Rest time"
+          inputMode="numeric"
+          pattern="[0-9]*"
+          enterKeyHint="done"
+          placeholder={current}
+          value={shown}
+          onChange={(e) => {
+            let d = e.target.value.replace(/\D/g, '');
+            // Backspace over the colon removes the digit before it.
+            if (d === digits && e.target.value.length < shown.length) d = d.slice(0, -1);
+            setDigits(d.replace(/^0+(?=\d)/, '').slice(0, 4));
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              done();
+            }
+          }}
+        />
+      </div>
+      <p className="small" style={{ marginBottom: 14 }}>
+        {digits.length > 0 && digits.length <= 2 ? `${digits} seconds` : 'Type seconds, or a third digit for minutes'}
+      </p>
+    </Dialog>
   );
 }
 

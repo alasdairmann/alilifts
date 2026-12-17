@@ -197,3 +197,22 @@ export function formatDuration(seconds: number): string {
   const s = Math.floor(seconds % 60);
   return h ? `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}` : `${m}:${String(s).padStart(2, '0')}`;
 }
+
+/**
+ * Typed rest time, entered like a microwave: the last two digits are seconds and any
+ * before them are minutes ("45" = 0:45, "130" = 1:30). Seconds over 59 roll into minutes,
+ * so "261" (2:61) is 3:01.
+ */
+export function restFromDigits(digits: string): number {
+  const d = digits.replace(/\D/g, '');
+  if (!d) return 0;
+  const sec = parseInt(d.slice(-2), 10);
+  const min = d.length > 2 ? parseInt(d.slice(0, -2), 10) : 0;
+  return min * 60 + sec;
+}
+
+/** How digits show while typing: plain seconds until a third digit, then m:ss. */
+export function formatRestDigits(digits: string): string {
+  if (digits.length <= 2) return digits;
+  return `${digits.slice(0, -2)}:${digits.slice(-2)}`;
+}
