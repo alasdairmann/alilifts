@@ -300,3 +300,19 @@ table { width: 100%; border-collapse: collapse; }
 
 /* Lists only ever scroll up and down: no sideways drift on a diagonal swipe. */
 .page, .sheet-body, .editor-scroll, .dialog { overflow-x: hidden; touch-action: pan-y; }
+
+/* Exercise guide tab */
+.guide .figure-card { background: #f3f4f6; border-radius: 12px; padding: 6px; margin-bottom: 12px; color: #4d535b; }
+.guide svg.figure { display: block; width: 100%; height: auto; }
+.guide .lead { margin: 4px 0 10px; line-height: 1.4; }
+.guide .attn { font-weight: 600; margin-bottom: 4px; }
+.guide ul { margin: 0 0 14px; padding-left: 20px; line-height: 1.45; }
+.guide li { margin-bottom: 4px; }
+.guide .figure-card { padding: 0; overflow: hidden; }
+.guide .figure3d { width: 100%; aspect-ratio: 4 / 3; display: block; cursor: grab; }
+.guide .legend { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 4px 10px 8px; }
+.guide .legend .key { margin: 0 3px 0 0; }
+.guide .legend .hint { margin-left: auto; opacity: 0.7; }
+.guide .key { display: inline-block; width: 10px; height: 10px; border-radius: 3px; vertical-align: -1px; margin-left: 6px; }
+.guide .key.hot { background: #f08400; }
+.guide .key.warm { background: #f7b062; }

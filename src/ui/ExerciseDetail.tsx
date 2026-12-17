@@ -1,21 +1,27 @@
-import { useState } from 'react';
+import { Suspense, lazy, useState } from 'react';
 import { CATEGORIES, formatSet, formatWeight, trimNum } from '../shared/model';
 import { put, remove, useStore } from '../store';
 import { PastWorkoutEditor } from './PastWorkoutEditor';
 import { Dialog, Sheet, fmtDate } from './common';
 import { ExerciseForm } from './ExerciseForm';
 import { IconX } from './icons';
+import { guideFor } from '../shared/guides';
+import { PATTERNS } from './figure/patterns';
 import { useDerived } from './useDerived';
+
+// three.js is big, so the 3D figure loads only when a guide is opened
+const Figure3D = lazy(() => import('./figure3d/Figure3D'));
 
 export function ExerciseDetail({ id, onClose }: { id: string; onClose: () => void }) {
   const { exercises, settings, workouts } = useStore();
   const { history, records } = useDerived();
-  const [tab, setTab] = useState<'history' | 'records'>('history');
+  const ex = exercises.get(id);
+  const guide = ex ? guideFor(ex.name) : undefined;
+  const [tab, setTab] = useState<'guide' | 'history' | 'records'>(guide ? 'guide' : 'history');
   const [editing, setEditing] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
   const [fixing, setFixing] = useState<string | null>(null);
-  const ex = exercises.get(id);
   if (!ex) return null;
   const h = history.get(id) ?? [];
   const r = records.get(id);
@@ -47,6 +53,9 @@ export function ExerciseDetail({ id, onClose }: { id: string; onClose: () => voi
         </div>
         {ex.stickyNote && <div className="sticky">{ex.stickyNote}</div>}
         <div className="seg">
+          <button className={tab === 'guide' ? 'on' : ''} onClick={() => setTab('guide')}>
+            Guide
+          </button>
           <button className={tab === 'history' ? 'on' : ''} onClick={() => setTab('history')}>
             History
           </button>
@@ -54,6 +63,40 @@ export function ExerciseDetail({ id, onClose }: { id: string; onClose: () => voi
             Records
           </button>
         </div>
+        {tab === 'guide' &&
+          (guide ? (
+            <div className="guide">
+              {PATTERNS[guide.pattern] && (
+                <div className="figure-card">
+                  <Suspense fallback={<div className="figure3d" />}>
+                    <Figure3D pattern={PATTERNS[guide.pattern]} parts={ex.bodyParts} />
+                  </Suspense>
+                  {ex.bodyParts.length > 0 && (
+                    <div className="small legend">
+                      <span>
+                        <span className="key hot" /> {ex.bodyParts[0]}
+                      </span>
+                      {ex.bodyParts.length > 1 && (
+                        <span>
+                          <span className="key warm" /> {ex.bodyParts.slice(1).join(', ')}
+                        </span>
+                      )}
+                      <span className="hint">Drag to turn</span>
+                    </div>
+                  )}
+                </div>
+              )}
+              <p className="lead">{guide.lead}</p>
+              <div className="attn">Pay attention to:</div>
+              <ul>
+                {guide.tips.map((t) => (
+                  <li key={t}>{t}</li>
+                ))}
+              </ul>
+            </div>
+          ) : (
+            <div className="empty">No guide for this exercise yet</div>
+          ))}
         {tab === 'history' &&
           (h.length === 0 ? (
             <div className="empty">No completed sets yet</div>
