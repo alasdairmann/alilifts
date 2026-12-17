@@ -437,7 +437,8 @@ export function jointPos(b: Bones, name: string): THREE.Vector3 {
     case 'wrist':
       return at(b.N[side]);
     case 'hand':
-      return at(b.N[side], 0, -4.5, 0);
+      // where a handle sits: across the palm at the knuckles, where the fingers wrap round it
+      return at(b.N[side], 0, -8, 2.8);
     case 'knee':
       return at(b.S[side]);
     case 'ankle':

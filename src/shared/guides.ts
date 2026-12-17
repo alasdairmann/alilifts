@@ -1,3 +1,6 @@
+import { bodyPartsFor } from './catalog';
+import type { BodyPart } from './model';
+
 // How-to guides for the exercises in Alasdair's library: a diagram (a pose pattern in
 // src/ui/figure/patterns.ts), one lead sentence and three things to pay attention to.
 // Looked up by exercise name, ignoring case. Custom exercises have none until one is
@@ -9,6 +12,86 @@ export interface Guide {
   lead: string;
   tips: [string, string, string];
 }
+
+/**
+ * Muscles that help but are not in the exercise's own body parts, per diagram pattern.
+ * They are shaded light red in the diagram and listed as helpers in the legend. Kept
+ * apart from the catalog so the weekly volume counts only the main movers.
+ */
+export const ALSO: Record<string, BodyPart[]> = {
+  'cable-press': ['Abs'],
+  'push-up': ['Abs'],
+  'decline-push-up': ['Abs'],
+  'one-arm-push-up': ['Front Delts', 'Obliques'],
+  'chest-fly': ['Front Delts'],
+  'cable-crossover': ['Front Delts'],
+  'shoulder-press-db-one': ['Side Delts', 'Obliques'],
+  'lateral-raise': ['Traps'],
+  'lateral-raise-cable': ['Traps'],
+  'lateral-raise-machine': ['Traps'],
+  'lateral-raise-band': ['Traps'],
+  'lateral-raise-seated': ['Traps'],
+  'upright-row': ['Front Delts', 'Biceps'],
+  'upright-row-band': ['Front Delts', 'Biceps'],
+  'face-pull': ['Traps'],
+  'face-pull-band': ['Rotator Cuff', 'Traps'],
+  'reverse-fly-db': ['Traps', 'Rotator Cuff'],
+  'reverse-fly-machine': ['Traps', 'Rotator Cuff'],
+  'band-pull-apart': ['Traps', 'Rotator Cuff'],
+  'rotator-cuff': ['Rear Delts', 'Side Delts'],
+  'lat-pulldown': ['Upper Back', 'Rear Delts', 'Forearms'],
+  'lat-pulldown-band': ['Upper Back', 'Rear Delts', 'Forearms'],
+  'pull-up': ['Upper Back', 'Rear Delts', 'Forearms', 'Abs'],
+  'pull-up-assisted': ['Upper Back', 'Rear Delts', 'Forearms'],
+  'seated-row-cable': ['Rear Delts', 'Forearms'],
+  'row-machine': ['Rear Delts', 'Forearms'],
+  'cable-row-standing': ['Rear Delts', 'Forearms', 'Abs'],
+  'seated-row-band': ['Rear Delts', 'Forearms'],
+  'bent-row-db': ['Rear Delts', 'Lower Back', 'Forearms'],
+  'bent-row-band': ['Rear Delts', 'Lower Back', 'Forearms'],
+  'one-arm-row': ['Rear Delts', 'Forearms'],
+  't-bar-row': ['Rear Delts', 'Lower Back', 'Forearms'],
+  'incline-row': ['Biceps', 'Forearms'],
+  'inverted-row': ['Rear Delts', 'Abs', 'Glutes'],
+  'floor-back-extension': ['Hamstrings', 'Upper Back'],
+  'good-morning': ['Adductors'],
+  rdl: ['Adductors', 'Forearms', 'Traps'],
+  'rdl-cable': ['Adductors', 'Forearms'],
+  'shrug-db': ['Forearms'],
+  'shrug-bar': ['Forearms'],
+  'shrug-smith': ['Forearms'],
+  'shrug-cable': ['Forearms'],
+  'curl-db': ['Forearms'],
+  'curl-cable': ['Forearms'],
+  'curl-machine': ['Forearms'],
+  'incline-curl': ['Forearms'],
+  'atg-split-squat': ['Hamstrings', 'Adductors', 'Calves'],
+  lunge: ['Hamstrings', 'Adductors', 'Calves'],
+  'pistol-squat': ['Hamstrings', 'Adductors', 'Calves', 'Abs'],
+  'heel-elevated-squat': ['Glutes', 'Adductors'],
+  'hack-squat': ['Adductors', 'Hamstrings'],
+  'leg-press-45': ['Adductors', 'Hamstrings'],
+  'leg-press-seated': ['Adductors', 'Hamstrings'],
+  'leg-curl-lying': ['Calves'],
+  'leg-curl-seated': ['Calves'],
+  'band-leg-curl': ['Glutes'],
+  'nordic-curl': ['Glutes', 'Calves'],
+  'hamstring-walkout': ['Glutes', 'Lower Back'],
+  'hip-thrust': ['Adductors'],
+  'glute-bridge-machine': ['Adductors'],
+  'glute-kickback': ['Hamstrings'],
+  'hanging-leg-raise': ['Obliques', 'Quads', 'Forearms', 'Lats'],
+  'captains-chair': ['Obliques'],
+  'armrest-leg-raise': ['Obliques', 'Triceps'],
+  'flat-leg-raise': ['Obliques'],
+  'dragon-flag': ['Obliques', 'Lats', 'Glutes'],
+  'crunch-machine': ['Obliques'],
+  'floor-crunch': ['Abs'],
+  woodchop: ['Front Delts', 'Lats'],
+  windmill: ['Lats', 'Forearms'],
+  'side-plank-dip': ['Abs', 'Glutes'],
+};
+
 
 const LIST: Guide[] = [];
 const g = (name: string, pattern: string, lead: string, tips: [string, string, string]) => LIST.push({ name, pattern, lead, tips });
@@ -616,4 +699,15 @@ export const GUIDES: Record<string, Guide> = Object.fromEntries(LIST.map((x) => 
 
 export function guideFor(name: string): Guide | undefined {
   return GUIDES[name.trim().toLowerCase()];
+}
+
+/**
+ * The muscles a pattern's animation shades, main mover first: the catalog body parts of the
+ * first exercise that uses the pattern, then its helpers from ALSO. The renderer and the
+ * legend both read this, so they always agree.
+ */
+export function diagramMuscles(pattern: string): BodyPart[] {
+  const first = LIST.find((x) => x.pattern === pattern);
+  const own = first ? bodyPartsFor(first.name) : [];
+  return [...own, ...(ALSO[pattern] ?? []).filter((p) => !own.includes(p))];
 }

@@ -11,6 +11,7 @@ import type { Bones, Side } from './anatomy';
 import { jointPos } from './anatomy';
 
 const DEG = Math.PI / 180;
+const HEAD_UP = 8;
 const X = new THREE.Vector3(1, 0, 0);
 const Z = new THREE.Vector3(0, 0, 1);
 const DOWN = new THREE.Vector3(0, -1, 0);
@@ -51,7 +52,8 @@ function fromSide(p: SidePose): Orients {
     const f = (p.ft?.[i] ?? 0) * DEG;
     limbs['Ft' + s] = new THREE.Vector3(0, -Math.sin(f), Math.cos(f));
   });
-  return { P: t, T: t.clone(), H: axisQ(X, p.h ?? p.t), elev: 0, limbs };
+  // the anatomy's rest head looks slightly down; lift it so an upright head reads as neutral
+  return { P: t, T: t.clone(), H: axisQ(X, (p.h ?? p.t) - HEAD_UP), elev: 0, limbs };
 }
 
 function fromFront(p: FrontPose): Orients {
@@ -61,7 +63,7 @@ function fromFront(p: FrontPose): Orients {
   const tilt = p.tilt ?? 0;
   const R = axisQ(Z, sg * (p.rot ?? 0));
   const T = R.clone().multiply(axisQ(Z, sg * tilt));
-  const H = T.clone().multiply(axisQ(Z, sg * (p.head ?? 0)));
+  const H = T.clone().multiply(axisQ(Z, sg * (p.head ?? 0))).multiply(axisQ(X, -HEAD_UP));
   const limbs: Record<string, THREE.Vector3> = {};
   const rot2 = (deg: number): [number, number] => [-Math.sin(deg * DEG), Math.cos(deg * DEG)];
   const world = (deg: number, s: number, depth: number) => {

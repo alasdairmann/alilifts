@@ -364,6 +364,21 @@ export function solve(p: Pose): Solved {
 function lerp(a: number, b: number, k: number) {
   return a + (b - a) * k;
 }
+const ONE = new Set(['su', 'sf']);
+const ONES = new Set(['us', 'fs']);
+const ZEROS = new Set(['ft']);
+const ZERO = new Set(['tilt', 'rot', 'head', 'elev']);
+/** The value a pose means when it leaves a key out (see the pose interfaces). */
+function fallback(o: Record<string, unknown>, key: string, other: unknown): unknown {
+  if (ONE.has(key)) return 1;
+  if (ONES.has(key)) return [1, 1];
+  if (ZEROS.has(key)) return [0, 0];
+  if (ZERO.has(key)) return 0;
+  if (key === 'h' && typeof o.t === 'number') return o.t;
+  if (key === 'hd' && Array.isArray(o.fa)) return o.fa;
+  if (key === 'hd' && typeof o.f === 'number') return o.f;
+  return other;
+}
 function lerpAny<T>(a: T, b: T, k: number): T {
   if (typeof a === 'number' && typeof b === 'number') return lerp(a, b, k) as T;
   if (Array.isArray(a) && Array.isArray(b)) return a.map((x, i) => (typeof x === 'string' ? x : lerpAny(x, b[i], k))) as T;
@@ -373,9 +388,10 @@ function lerpAny<T>(a: T, b: T, k: number): T {
     for (const key of keys) {
       const x = (a as Record<string, unknown>)[key];
       const y = (b as Record<string, unknown>)[key];
-      if (x === undefined) out[key] = y;
-      else if (y === undefined) out[key] = x;
-      else out[key] = lerpAny(x, y, k);
+      // a key one frame leaves out takes that frame's default, so it still moves
+      const dx = x === undefined ? fallback(a as Record<string, unknown>, key, y) : x;
+      const dy = y === undefined ? fallback(b as Record<string, unknown>, key, x) : y;
+      out[key] = dx === undefined ? dy : dy === undefined ? dx : lerpAny(dx, dy, k);
     }
     return out as T;
   }
