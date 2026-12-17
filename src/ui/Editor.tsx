@@ -108,7 +108,19 @@ export function Editor<T extends Doc>({ mode, value, onChange, bar, titleExtra, 
   return (
     <div className="editor">
       {bar}
-      <div className="editor-scroll">
+      <div
+        className="editor-scroll"
+        ref={(el) => {
+          // Reopen a live workout at the same scroll position it was left at.
+          if (!el || mode !== 'live' || el.dataset.restored) return;
+          el.dataset.restored = '1';
+          const y = Number(localStorage.getItem(`alilifts.scroll.${value.id}`) ?? 0);
+          if (y) requestAnimationFrame(() => (el.scrollTop = y));
+        }}
+        onScroll={(e) => {
+          if (mode === 'live') localStorage.setItem(`alilifts.scroll.${value.id}`, String(Math.round(e.currentTarget.scrollTop)));
+        }}
+      >
         <div className="wtitle">
           {mode === 'template' ? (
             <input aria-label="Template name" placeholder="Template name" value={value.name} onChange={(e) => update((d) => ({ ...d, name: e.target.value }))} />

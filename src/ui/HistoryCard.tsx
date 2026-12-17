@@ -2,12 +2,13 @@ import { formatSet, trimNum, type Workout } from '../shared/model';
 import { bestSet, workoutVolume } from '../shared/stats';
 import { useStore } from '../store';
 import { fmtDateTime, fmtMinutes } from './common';
-import { IconClock } from './icons';
+import { IconClock, IconTrophy } from './icons';
 import { useDerived } from './useDerived';
 
 export function HistoryCard({ w, onClick, onMenu }: { w: Workout; onClick?: () => void; onMenu?: () => void }) {
   const { exercises, settings } = useStore();
-  const { prCount } = useDerived();
+  const { prCount, prs: allPrs } = useDerived();
+  const prEx = new Set((allPrs.get(w.id) ?? []).map((p) => p.exerciseId));
   const vol = workoutVolume(w, exercises);
   const prs = prCount.get(w.id) ?? 0;
   const volShown = settings.unit === 'lb' ? vol * 2.20462 : vol;
@@ -37,6 +38,11 @@ export function HistoryCard({ w, onClick, onMenu }: { w: Workout; onClick?: () =
             return [
               <div className="c" key={e.id + 'n'}>
                 {e.sets.length} x {ex?.name ?? 'Unknown'}
+                {prEx.has(e.exerciseId) && (
+                  <span className="pr-ic" aria-label="PR">
+                    <IconTrophy size={13} />
+                  </span>
+                )}
               </div>,
               <div className="c" key={e.id + 'b'}>
                 {b ? formatSet(b, cat, settings.unit) : '-'}

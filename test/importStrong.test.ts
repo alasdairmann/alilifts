@@ -90,3 +90,17 @@ describe('body part keywords', () => {
     expect(bodyPartsFor('Preacher Curl')).toEqual(['Biceps']);
   });
 });
+
+describe('PRs from the real export', () => {
+  const real = process.env.STRONG_CSV ?? '/mnt/project-files/strong-export/strong_workouts.csv';
+  it.runIf(existsSync(real))('numbers workouts and lists records per exercise', async () => {
+    const { derive } = await import('../src/shared/stats');
+    const r = importStrongCsv(readFileSync(real, 'utf8'));
+    const d = derive(r.workouts, new Map(r.exercises.map((e) => [e.id, e])));
+    expect(Math.max(...d.ordinal.values())).toBe(232);
+    for (const [id, list] of d.prs) expect(list.length).toBe(d.prCount.get(id));
+    const total = [...d.prs.values()].flat();
+    expect(total.length).toBeGreaterThan(50);
+    expect(new Set(total.map((p) => p.kind))).toEqual(new Set(['weight', '1rm', 'volume', 'reps']));
+  });
+});

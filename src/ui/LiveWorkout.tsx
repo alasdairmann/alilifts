@@ -121,6 +121,7 @@ export function LiveWorkout({ w, onMinimise, onFinished }: { w: Workout; onMinim
     }
     skipRest();
     setDlg(null);
+    localStorage.removeItem(`alilifts.scroll.${final.id}`);
     onFinished(final);
   };
 

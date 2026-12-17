@@ -240,3 +240,36 @@ table { width: 100%; border-collapse: collapse; }
 .rc-value { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
 .rc-legend { margin-top: 8px; font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .rc-key { width: 10px; height: 10px; border-radius: 3px; }
+
+/* finished workout */
+.summary { position: relative; text-align: center; padding: 8px 0 4px; overflow: hidden; }
+.sum-badge { position: relative; width: 120px; height: 120px; margin: 8px auto 6px; animation: pop .5s cubic-bezier(.2,1.6,.4,1); }
+.sum-badge svg { width: 100%; height: 100%; }
+.sum-badge .ring-bg { fill: none; stroke: var(--field); stroke-width: 8; }
+.sum-badge .ring { fill: none; stroke: var(--accent); stroke-width: 8; stroke-linecap: round; transition: stroke-dasharray 1s ease-out; }
+.sum-badge .sum-num { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 38px; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.sum-badge .sum-num small { font-size: 20px; color: var(--muted); margin-right: 1px; }
+.sum-title { margin: 6px 0 2px; font-size: 24px; }
+.sum-sub { margin: 0 0 16px; font-size: 14px; }
+.sum-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 8px; }
+.sum-stats div { background: var(--field); border-radius: 12px; padding: 10px 4px; display: flex; flex-direction: column; gap: 2px; }
+.sum-stats b { font-size: 18px; font-variant-numeric: tabular-nums; }
+.sum-stats b small { font-size: 12px; color: var(--muted); font-weight: 600; }
+.sum-stats span { font-size: 12px; color: var(--muted); }
+.sum-stats .gold { background: color-mix(in srgb, #f5b301 22%, var(--field)); }
+.sum-stats .gold b { color: #e0a000; }
+.sum-h { text-align: left; font-size: 15px; margin: 18px 0 8px; }
+.sum-prs { display: flex; flex-direction: column; gap: 8px; text-align: left; }
+.sum-pr { display: flex; gap: 10px; align-items: flex-start; background: var(--field); border-radius: 12px; padding: 10px 12px; animation: up .35s both; }
+.sum-pr .trophy { color: #e0a000; flex: 0 0 auto; padding-top: 1px; }
+.sum-pr .nm { font-weight: 700; margin-bottom: 6px; }
+.pr-chip { font-size: 13px; background: var(--bg); border-radius: 8px; padding: 3px 8px; color: var(--muted); }
+.pr-chip b { color: var(--text); }
+.sum-ex { text-align: left; font-size: 14px; }
+.sum-ex div { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.sum-ex svg { color: #e0a000; vertical-align: -2px; }
+.burst { position: absolute; left: 50%; top: 70px; width: 0; height: 0; pointer-events: none; }
+.burst i { position: absolute; width: 7px; height: 11px; border-radius: 2px; background: hsl(var(--h) 85% 60%); opacity: 0; animation: burst 1.1s ease-out forwards; }
+@keyframes burst { 0% { opacity: 1; transform: translate(0,0) rotate(0); } 100% { opacity: 0; transform: translate(var(--x), calc(var(--y) + 60px)) rotate(var(--r)); } }
+@keyframes pop { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.hcard .pr-ic { color: #e0a000; vertical-align: -2px; margin-left: 4px; }

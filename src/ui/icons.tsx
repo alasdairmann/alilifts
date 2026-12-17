@@ -10,3 +10,9 @@ export const IconCal = () => (<svg viewBox="0 0 24 24" {...s} width={18} height=
 export const IconX = () => (<svg viewBox="0 0 24 24" {...s} width={22} height={22}><path d="M6 6l12 12M18 6L6 18" /></svg>);
 export const IconDown = () => (<svg viewBox="0 0 24 24" {...s} width={22} height={22}><path d="M6 9l6 6 6-6" /></svg>);
 export const Dots = () => <span aria-label="More">•••</span>;
+export const IconTrophy = ({ size = 16 }: { size?: number }) => (
+  <svg viewBox="0 0 24 24" {...s} width={size} height={size} aria-hidden="true">
+    <path d="M8 4h8v5a4 4 0 0 1-8 0V4z" fill="currentColor" fillOpacity=".25" />
+    <path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M9 20h6M10 17h4" />
+  </svg>
+);
