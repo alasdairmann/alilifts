@@ -279,3 +279,16 @@ table { width: 100%; border-collapse: collapse; }
 .hcard .pr-ic { color: #e0a000; vertical-align: -2px; margin-left: 4px; }
 
 .version { text-align: center; margin: 24px 0 8px; display: flex; flex-direction: column; gap: 6px; align-items: center; }
+
+/* Exercise guide tab */
+.guide .figure-card { background: #f3f4f6; border-radius: 12px; padding: 6px; margin-bottom: 12px; color: #4d535b; }
+.guide svg.figure { display: block; width: 100%; height: auto; }
+.guide .lead { margin: 4px 0 10px; line-height: 1.4; }
+.guide .attn { font-weight: 600; margin-bottom: 4px; }
+.guide ul { margin: 0 0 14px; padding-left: 20px; line-height: 1.45; }
+.guide li { margin-bottom: 4px; }
+.guide .muscles { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 8px; }
+.guide svg.musclemap { width: 62%; max-width: 260px; height: auto; }
+.guide .key { display: inline-block; width: 10px; height: 10px; border-radius: 3px; vertical-align: -1px; margin-left: 6px; }
+.guide .key.hot { background: #f08400; }
+.guide .key.warm { background: #f7b062; }

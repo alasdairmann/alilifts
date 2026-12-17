@@ -231,12 +231,12 @@ export const PATTERNS: Record<string, Pattern> = {
   'decline-push-up': {
     floor: 0,
     frames: [side({ t: 90, h: 100, ua: [0, 0], fa: [0, 0], hd: [90, 90], th: [-90, -90], sh: [-90, -90], ft: [90, 90], anchor: ['handN', 60, -4] }), side({ t: 108, h: 118, ua: [-118, -118], fa: [6, 6], hd: [90, 90], th: [-108, -108], sh: [-108, -108], ft: [108, 108], anchor: ['handN', 60, -4] })],
-    props: bench(-110, -50, -40),
+    props: bench(-100, -50, -40),
   },
 
   'one-arm-push-up': {
     floor: 0,
-    frames: [side({ t: 73, h: 83, ua: [0, -60], fa: [0, 40], hd: [90, 90], th: [-73, -73], sh: [-73, -73], ft: [73, 73], anchor: ['handN', 60, -4] }), side({ t: 89, h: 99, ua: [-104, -60], fa: [2, 40], hd: [90, 90], th: [-89, -89], sh: [-89, -89], ft: [89, 89], anchor: ['handN', 60, -4] })],
+    frames: [side({ t: 73, h: 83, ua: [0, -96], fa: [0, -60], hd: [90, 90], th: [-73, -73], sh: [-73, -73], ft: [73, 73], anchor: ['handN', 60, -4] }), side({ t: 89, h: 99, ua: [-104, -96], fa: [2, -60], hd: [90, 90], th: [-89, -89], sh: [-89, -89], ft: [89, 89], anchor: ['handN', 60, -4] })],
   },
 
   dip: {
@@ -315,7 +315,6 @@ export const PATTERNS: Record<string, Pattern> = {
   'lat-pulldown': pulldown([cable('handMid', [0, -170]), { k: 'line', from: 'handL', to: 'handR', w: 2.2, front: true }, bar(-170, -10, 10)]),
   'lat-pulldown-band': pulldown([band('handL', [0, -170]), band('handR', [0, -170]), bar(-170, -10, 10)], false),
   'pull-up': {
-    floor: 0,
     dur: 3.2,
     frames: [
       back({ arm: { u: 160, f: 168 }, leg: { u: 2, f: -14 }, anchor: ['handL', -25, -205] }),
@@ -324,7 +323,6 @@ export const PATTERNS: Record<string, Pattern> = {
     props: [bar(-205, -45, 45)],
   },
   'pull-up-assisted': {
-    floor: 0,
     dur: 3.2,
     frames: [
       back({ arm: { u: 160, f: 168 }, leg: { u: 2, f: 0, sf: 0.3 }, anchor: ['handL', -25, -205] }),
@@ -674,16 +672,15 @@ export const PATTERNS: Record<string, Pattern> = {
     floor: 0,
     frames: [
       front({ tilt: 14, arm: [{ u: -136, f: -136 }, { u: 167, f: 167 }], leg: { u: 12, f: 8 }, anchor: ['ankleL', -18, -5] }),
-      front({ tilt: -14, arm: [{ u: 18, f: 16 }, { u: -46, f: -46 }], leg: { u: 12, f: 8 }, anchor: ['ankleL', -18, -5] }),
+      front({ tilt: -18, arm: [{ u: 14, f: 12 }, { u: -58, f: -58 }], leg: { u: 12, f: 8 }, anchor: ['ankleL', -18, -5] }),
     ],
     props: [cable('handR', [60, -170]), pulley(60, -170), grip('handR')],
   },
   windmill: {
-    floor: 0,
     dur: 3.6,
     frames: [
-      back({ arm: { u: 162, f: 172 }, leg: [{ u: 158, f: 158, su: 0.55, sf: 0.55 }, { u: -150, f: -150, su: 0.55, sf: 0.55 }], tilt: -8, anchor: ['handL', -22, -205] }),
-      back({ arm: { u: 162, f: 172 }, leg: [{ u: 210, f: 210, su: 0.55, sf: 0.55 }, { u: -202, f: -202, su: 0.55, sf: 0.55 }], tilt: 8, anchor: ['handL', -22, -205] }),
+      front({ arm: { u: 162, f: 172 }, leg: [{ u: 158, f: 158, su: 0.55, sf: 0.55 }, { u: -150, f: -150, su: 0.55, sf: 0.55 }], tilt: -8, anchor: ['handL', -22, -205] }),
+      front({ arm: { u: 162, f: 172 }, leg: [{ u: 210, f: 210, su: 0.55, sf: 0.55 }, { u: -202, f: -202, su: 0.55, sf: 0.55 }], tilt: 8, anchor: ['handL', -22, -205] }),
     ],
     props: [bar(-205, -45, 45)],
   },

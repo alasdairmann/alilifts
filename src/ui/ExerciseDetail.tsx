@@ -4,15 +4,19 @@ import { remove, useStore } from '../store';
 import { Dialog, Sheet, fmtDate } from './common';
 import { ExerciseForm } from './ExerciseForm';
 import { IconX } from './icons';
+import { guideFor } from '../shared/guides';
+import { ExerciseFigure, MuscleMap } from './figure/ExerciseFigure';
+import { PATTERNS } from './figure/patterns';
 import { useDerived } from './useDerived';
 
 export function ExerciseDetail({ id, onClose }: { id: string; onClose: () => void }) {
   const { exercises, settings } = useStore();
   const { history, records } = useDerived();
-  const [tab, setTab] = useState<'history' | 'records'>('history');
+  const ex = exercises.get(id);
+  const guide = ex ? guideFor(ex.name) : undefined;
+  const [tab, setTab] = useState<'guide' | 'history' | 'records'>(guide ? 'guide' : 'history');
   const [editing, setEditing] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const ex = exercises.get(id);
   if (!ex) return null;
   const h = history.get(id) ?? [];
   const r = records.get(id);
@@ -36,6 +40,9 @@ export function ExerciseDetail({ id, onClose }: { id: string; onClose: () => voi
         </div>
         {ex.stickyNote && <div className="sticky">{ex.stickyNote}</div>}
         <div className="seg">
+          <button className={tab === 'guide' ? 'on' : ''} onClick={() => setTab('guide')}>
+            Guide
+          </button>
           <button className={tab === 'history' ? 'on' : ''} onClick={() => setTab('history')}>
             History
           </button>
@@ -43,6 +50,39 @@ export function ExerciseDetail({ id, onClose }: { id: string; onClose: () => voi
             Records
           </button>
         </div>
+        {tab === 'guide' &&
+          (guide ? (
+            <div className="guide">
+              {PATTERNS[guide.pattern] && (
+                <div className="figure-card">
+                  <ExerciseFigure pattern={PATTERNS[guide.pattern]} parts={ex.bodyParts} />
+                </div>
+              )}
+              <p className="lead">{guide.lead}</p>
+              <div className="attn">Pay attention to:</div>
+              <ul>
+                {guide.tips.map((t) => (
+                  <li key={t}>{t}</li>
+                ))}
+              </ul>
+              {ex.bodyParts.length > 0 && (
+                <div className="figure-card muscles">
+                  <MuscleMap parts={ex.bodyParts} />
+                  <div className="small">
+                    <span className="key hot" /> {ex.bodyParts[0]}
+                    {ex.bodyParts.length > 1 && (
+                      <>
+                        {' '}
+                        <span className="key warm" /> {ex.bodyParts.slice(1).join(', ')}
+                      </>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="empty">No guide for this exercise yet</div>
+          ))}
         {tab === 'history' &&
           (h.length === 0 ? (
             <div className="empty">No completed sets yet</div>
