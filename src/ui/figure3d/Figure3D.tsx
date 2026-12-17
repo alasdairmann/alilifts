@@ -407,6 +407,8 @@ export function createStage(canvas: HTMLCanvasElement, pattern: Pattern3D, parts
     },
     dispose() {
       renderer.dispose();
+      // free the WebGL context now; iOS allows only a few at once
+      renderer.forceContextLoss();
       scene.traverse((o) => {
         const m = o as THREE.Mesh;
         if (m.isMesh) m.geometry.dispose();
@@ -432,13 +434,13 @@ export default function Figure3D({ pattern, parts, phase: fixed }: { pattern: Pa
     fit();
     const ro = new ResizeObserver(fit);
     ro.observe(canvas);
-    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    // The movement is the content here, so it plays even with iOS Reduce Motion on.
     const dur = (pattern.dur ?? 3) * 1000;
     const t0 = performance.now();
     let raf = 0;
     const tick = (now: number) => {
-      stage.render(fixed ?? (reduce ? 0.5 : ((now - t0) % dur) / dur));
-      if (fixed === undefined && !reduce) raf = requestAnimationFrame(tick);
+      stage.render(fixed ?? ((now - t0) % dur) / dur);
+      if (fixed === undefined) raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
     // drag to turn
@@ -452,7 +454,7 @@ export default function Figure3D({ pattern, parts, phase: fixed }: { pattern: Pa
       az -= (e.clientX - dragX) * 0.6;
       dragX = e.clientX;
       stage.setAzimuth(az);
-      if (fixed !== undefined || reduce) stage.render(fixed ?? 0.5);
+      if (fixed !== undefined) stage.render(fixed);
     };
     const up = () => (dragX = null);
     canvas.addEventListener('pointerdown', down);
