@@ -79,3 +79,30 @@ export function workoutFromTemplate(t: Template): Workout {
     })),
   };
 }
+
+const MIN = 60_000;
+export const IDLE_GAP = 30 * MIN;
+/** Ticks within this long of pressing Finish count as the quick "back to wrap up" burst. */
+export const RETURN_BURST = 5 * MIN;
+/** Time allowed after the last ticked set before the workout is called over. */
+export const IDLE_GRACE = 5 * MIN;
+
+/**
+ * If the workout went quiet for a long time before Finish (the sets were done but not
+ * ticked, and the app was opened again later), when it most likely really ended.
+ * Activity is the start and every ticked set. A gap of 30 minutes or more, followed only
+ * by a quick burst of ticking right before Finish, means it ended at the start of the gap,
+ * plus 5 minutes for a last rest or an unticked final set.
+ */
+export function idleEnd(w: Workout, now: number): { lastActive: number; resumedAt: number; endAt: number } | null {
+  const times = [w.startedAt];
+  for (const e of w.exercises) for (const s of e.sets) if (s.done && s.doneAt) times.push(s.doneAt);
+  times.sort((a, b) => a - b);
+  for (let i = times.length - 1; i >= 0; i--) {
+    const next = i + 1 < times.length ? times[i + 1] : now;
+    if (next - times[i] >= IDLE_GAP) return { lastActive: times[i], resumedAt: next, endAt: Math.min(now, times[i] + IDLE_GRACE) };
+    // Older gaps are real breaks mid-workout, not an unfinished ending.
+    if (times[i] < now - RETURN_BURST) return null;
+  }
+  return null;
+}
