@@ -18,7 +18,7 @@ const DEFAULT_AZ: Record<View, number> = { side: 58, front: 28, back: 152 };
 
 // ---------- equipment ----------
 
-interface Live {
+export interface Live {
   obj: THREE.Object3D;
   update(fig: Figure): void;
 }
@@ -59,7 +59,7 @@ function plateMesh(mats: Mats, r: number): THREE.Mesh {
   return m;
 }
 
-function buildProps(props: Prop[], view: View, mats: Mats, scene: THREE.Group): Live[] {
+export function buildProps(props: Prop[], view: View, mats: Mats, scene: THREE.Group): Live[] {
   const live: Live[] = [];
   const v = { view };
   const pt = (r: Ref, fig: Figure): THREE.Vector3 =>
@@ -223,7 +223,7 @@ function lerpExtra(a?: Extra3D, b?: Extra3D, k = 0): Extra3D | undefined {
 }
 
 /** Pose plus 3D extras at a phase of the rep. */
-function frameAt(pt: Pattern3D, phase: number) {
+export function frameAt(pt: Pattern3D, phase: number) {
   const pose = poseAt(pt, phase);
   if (!pt.extra) return { pose, extra: undefined };
   const n = pt.frames.length;
@@ -407,6 +407,8 @@ export function createStage(canvas: HTMLCanvasElement, pattern: Pattern3D, parts
     },
     dispose() {
       renderer.dispose();
+      // free the WebGL context now; iOS allows only a few at once
+      renderer.forceContextLoss();
       scene.traverse((o) => {
         const m = o as THREE.Mesh;
         if (m.isMesh) m.geometry.dispose();
@@ -432,13 +434,13 @@ export default function Figure3D({ pattern, parts, phase: fixed }: { pattern: Pa
     fit();
     const ro = new ResizeObserver(fit);
     ro.observe(canvas);
-    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    // The movement is the content here, so it plays even with iOS Reduce Motion on.
     const dur = (pattern.dur ?? 3) * 1000;
     const t0 = performance.now();
     let raf = 0;
     const tick = (now: number) => {
-      stage.render(fixed ?? (reduce ? 0.5 : ((now - t0) % dur) / dur));
-      if (fixed === undefined && !reduce) raf = requestAnimationFrame(tick);
+      stage.render(fixed ?? ((now - t0) % dur) / dur);
+      if (fixed === undefined) raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
     // drag to turn
@@ -452,7 +454,7 @@ export default function Figure3D({ pattern, parts, phase: fixed }: { pattern: Pa
       az -= (e.clientX - dragX) * 0.6;
       dragX = e.clientX;
       stage.setAzimuth(az);
-      if (fixed !== undefined || reduce) stage.render(fixed ?? 0.5);
+      if (fixed !== undefined) stage.render(fixed);
     };
     const up = () => (dragX = null);
     canvas.addEventListener('pointerdown', down);

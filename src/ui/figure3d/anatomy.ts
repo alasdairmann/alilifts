@@ -13,9 +13,10 @@ export type Side = 'L' | 'R';
 export type BoneKey = 'P' | 'T' | 'H' | 'U' | 'F' | 'N' | 'Th' | 'S' | 'Ft';
 type V3 = [number, number, number];
 
-export const LEN = { torso: 49, neck: 55, upper: 30, fore: 26, thigh: 44, shin: 42 };
-export const SHOULDER: V3 = [17, 48, 0];
-export const HIP: V3 = [8.5, 0, 0];
+// segment lengths measured from the BodyParts3D skeleton (cm)
+export const LEN = { torso: 49.7, neck: 65.8, upper: 27.3, fore: 25.1, thigh: 44, shin: 38.9 };
+export const SHOULDER: V3 = [15, 49.7, 0];
+export const HIP: V3 = [8.15, 0, 0];
 
 // ---------- muscles ----------
 
@@ -418,7 +419,7 @@ export function jointPos(b: Bones, name: string): THREE.Vector3 {
     case 'shoulder':
       return at(b.T, 0, LEN.torso, 0);
     case 'neck':
-      return at(b.T, 0, LEN.neck, 0);
+      return at(b.T, 0, 57, 0); // base of the neck (C7), where a bar rests
     case 'head':
       return at(b.H, 0, 19, 1);
     case 'back':

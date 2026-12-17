@@ -20,3 +20,11 @@ describe('exercise guides', () => {
     expect(guideFor('My Custom Move')).toBeUndefined();
   });
 });
+
+describe('guide animations', () => {
+  it('has a rendered animation for every guide', async () => {
+    const { existsSync } = await import('node:fs');
+    const missing = Object.values(GUIDES).filter((g) => !existsSync(`public/guides/${g.pattern}.webp`)).map((g) => g.pattern);
+    expect(missing).toEqual([]);
+  });
+});
