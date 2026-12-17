@@ -138,7 +138,22 @@ export function StartTab({ openLive }: { openLive: () => void }) {
       </div>
 
       {preview && (
-        <Sheet auto onClose={() => setPreview(null)}>
+        <Sheet
+          auto
+          onClose={() => setPreview(null)}
+          footer={
+            <button
+              className="btn primary block lg"
+              onClick={() => {
+                const t = preview;
+                setPreview(null);
+                start(workoutFromTemplate(t));
+              }}
+            >
+              Start Workout
+            </button>
+          }
+        >
           <div className="sheet-head">
             <button aria-label="Close" onClick={() => setPreview(null)}>
               <IconX />
@@ -170,17 +185,6 @@ export function StartTab({ openLive }: { openLive: () => void }) {
               </div>
             ))}
             {preview.note && <div className="note-field">{preview.note}</div>}
-            <button
-              className="btn primary block"
-              style={{ marginTop: 16 }}
-              onClick={() => {
-                const t = preview;
-                setPreview(null);
-                start(workoutFromTemplate(t));
-              }}
-            >
-              Start Workout
-            </button>
           </div>
         </Sheet>
       )}

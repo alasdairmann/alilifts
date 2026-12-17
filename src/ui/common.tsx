@@ -1,10 +1,20 @@
+import { createPortal } from 'react-dom';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
-export function Sheet({ children, onClose, auto }: { children: ReactNode; onClose?: () => void; auto?: boolean }) {
-  return (
+/**
+ * Bottom sheet. Rendered into <body> so it always sits above the tab bar: on iOS a fixed
+ * element inside a scrolling page can be drawn under later fixed siblings.
+ * `footer` stays pinned at the bottom while the body scrolls.
+ */
+export function Sheet({ children, onClose, auto, footer }: { children: ReactNode; onClose?: () => void; auto?: boolean; footer?: ReactNode }) {
+  return createPortal(
     <div className="sheet-backdrop" onClick={(e) => e.target === e.currentTarget && onClose?.()}>
-      <div className={`sheet${auto ? ' auto' : ''}`}>{children}</div>
-    </div>
+      <div className={`sheet${auto ? ' auto' : ''}`}>
+        {children}
+        {footer && <div className="sheet-foot">{footer}</div>}
+      </div>
+    </div>,
+    document.body,
   );
 }
 
@@ -17,7 +27,7 @@ export interface MenuItem {
 }
 
 export function Menu({ title, items, onClose }: { title?: string; items: MenuItem[]; onClose: () => void }) {
-  return (
+  return createPortal(
     <div className="menu" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div className="items">
         {title && <div className="head">{title}</div>}
@@ -38,7 +48,8 @@ export function Menu({ title, items, onClose }: { title?: string; items: MenuIte
       <button className="cancel" onClick={onClose}>
         Cancel
       </button>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
@@ -49,7 +60,7 @@ export interface DialogAction {
 }
 
 export function Dialog({ title, text, actions, children, onClose }: { title: string; text?: string; actions: DialogAction[]; children?: ReactNode; onClose?: () => void }) {
-  return (
+  return createPortal(
     <div className="dialog-backdrop" onClick={(e) => e.target === e.currentTarget && onClose?.()}>
       <div className="dialog" role="dialog" aria-label={title}>
         <h3>{title}</h3>
@@ -63,7 +74,8 @@ export function Dialog({ title, text, actions, children, onClose }: { title: str
           ))}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
