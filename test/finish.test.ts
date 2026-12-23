@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { applyValues, compareToTemplate, rebuildTemplate, workoutFromTemplate } from '../src/shared/finish';
 import { newSet, type Template } from '../src/shared/model';
-import { fillFrom, suggestedSets } from '../src/shared/stats';
+import { fillFromPrev, suggestedSets } from '../src/shared/stats';
 
 const tpl = (): Template => ({
   id: 't1',
@@ -19,7 +19,7 @@ const performed = (t: Template) => {
   const w = workoutFromTemplate(t);
   w.exercises.forEach((e) => {
     const suggested = suggestedSets(new Map(), w, e, t);
-    e.sets = e.sets.map((s, i) => fillFrom(s, suggested[i]));
+    e.sets = e.sets.map((s, i) => fillFromPrev(s, suggested[i]));
   });
   return w;
 };

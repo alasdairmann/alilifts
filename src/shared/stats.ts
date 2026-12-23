@@ -222,7 +222,7 @@ export function suggestedSets(history: Derived['history'], w: Pick<Workout, 'id'
 }
 
 /** Fill the empty fields of a set from its suggestion. */
-export function fillFrom(s: SetEntry, p: SetEntry | undefined): SetEntry {
+export function fillFromPrev(s: SetEntry, p: SetEntry | undefined): SetEntry {
   if (!p) return s;
   return {
     ...s,

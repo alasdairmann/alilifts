@@ -3,7 +3,7 @@ import { SortableContext, arrayMove, useSortable, verticalListSortingStrategy } 
 import { CSS } from '@dnd-kit/utilities';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { columnsFor, formatRest, formatSet, newSet, uid, type EntryExercise, type Exercise, type SetEntry, type SetType, type Template, type Workout } from '../shared/model';
-import { bestForRows, fillFrom, previousSets, suggestedSets, type BestByRange } from '../shared/stats';
+import { bestForRows, fillFromPrev, previousSets, suggestedSets, type BestByRange } from '../shared/stats';
 import { put, useStore } from '../store';
 import { setRestRemaining, skipRest, startRest, unlockAudio, useRestTimer } from '../timer';
 import { Menu, Prompt, RestPicker, useTick, type MenuItem } from './common';
@@ -65,7 +65,7 @@ export function Editor<T extends Doc>({ mode, value, onChange, bar, titleExtra, 
       // empty, because last time's already show greyed out.
       const done = mode === 'template' ? undefined : mode === 'past';
       const sets = prev?.length
-        ? prev.map((p) => fillFrom(newSet({ restSeconds, type: p.type, done }), mode === 'live' ? undefined : p))
+        ? prev.map((p) => fillFromPrev(newSet({ restSeconds, type: p.type, done }), mode === 'live' ? undefined : p))
         : [newSet({ restSeconds, done })];
       return { id: uid(), exerciseId, restSeconds, sets };
     });
@@ -417,7 +417,7 @@ function ExerciseBlock({
                   aria-label="Complete all sets"
                   onClick={() => {
                     const all = entry.sets.every((s) => s.done);
-                    onChange((e) => ({ ...e, sets: e.sets.map((s, i) => fillFrom({ ...s, done: !all, doneAt: !all ? Date.now() : undefined }, prev?.[i])) }));
+                    onChange((e) => ({ ...e, sets: e.sets.map((s, i) => fillFromPrev({ ...s, done: !all, doneAt: !all ? Date.now() : undefined }, prev?.[i])) }));
                   }}
                 >
                   <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
@@ -444,7 +444,7 @@ function ExerciseBlock({
                       {s.type === 'normal' ? numbers[i] : TAG_LABEL[s.type]}
                     </button>
                     {showPrev && (
-                      <button className="prev" onClick={() => refs?.[i] && setSet(s.id, fillFrom({ ...s, weight: null, reps: null, distance: null, seconds: null }, refs[i]))}>
+                      <button className="prev" onClick={() => refs?.[i] && setSet(s.id, fillFromPrev({ ...s, weight: null, reps: null, distance: null, seconds: null }, refs[i]))}>
                         {refs?.[i] ? formatSet(refs[i], category, settings.unit) : '-'}
                       </button>
                     )}
@@ -466,7 +466,7 @@ function ExerciseBlock({
                         onClick={() => {
                           unlockAudio();
                           if (s.done) return setSet(s.id, { done: false, doneAt: undefined });
-                          setSet(s.id, { ...fillFrom(s, prev?.[i]), done: true, doneAt: Date.now() });
+                          setSet(s.id, { ...fillFromPrev(s, prev?.[i]), done: true, doneAt: Date.now() });
                           // In a superset the rest comes after the last exercise of the round.
                           if (mode === 'live' && (!ss || ss.index === ss.count - 1)) {
                             startRest(s.restSeconds, ex?.name, s.id);

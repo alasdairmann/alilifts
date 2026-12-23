@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { newSet, type Category, type Exercise, type SetEntry, type Workout } from '../src/shared/model';
-import { bestForRows, derive, fillFrom, repRange, suggestedSets } from '../src/shared/stats';
+import { bestForRows, derive, fillFromPrev, repRange, suggestedSets } from '../src/shared/stats';
 
 const ex = (category: Category = 'machine', extra: Partial<Exercise> = {}): Exercise => ({
   id: 'x', updatedAt: 1, name: 'X', bodyParts: [], category, isCustom: false, restSeconds: 120, warmupRestSeconds: 60, ...extra,
@@ -57,6 +57,6 @@ describe('greyed out numbers', () => {
     expect(suggestedSets(d.history, w, w.exercises[1]).map(nums)).toEqual([[60, 15]]);
   });
   it('fill only empty fields', () => {
-    expect(nums(fillFrom(newSet({ weight: 105 }), set(100, 5)))).toEqual([105, 5]);
+    expect(nums(fillFromPrev(newSet({ weight: 105 }), set(100, 5)))).toEqual([105, 5]);
   });
 });
