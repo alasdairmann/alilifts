@@ -3,7 +3,7 @@ import { SortableContext, arrayMove, useSortable, verticalListSortingStrategy } 
 import { CSS } from '@dnd-kit/utilities';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { columnsFor, formatRest, formatSet, newSet, uid, type EntryExercise, type Exercise, type SetEntry, type SetType, type Template, type Workout } from '../shared/model';
-import { previousSets } from '../shared/stats';
+import { bestForRows, fillFrom, previousSets, suggestedSets, type BestByRange } from '../shared/stats';
 import { put, useStore } from '../store';
 import { setRestRemaining, skipRest, startRest, unlockAudio, useRestTimer } from '../timer';
 import { Menu, Prompt, RestPicker, useTick, type MenuItem } from './common';
@@ -31,7 +31,7 @@ interface Props<T extends Doc> {
 const TAG_LABEL: Record<SetType, string> = { normal: '', warmup: 'W', drop: 'D', failure: 'F' };
 
 export function Editor<T extends Doc>({ mode, value, onChange, bar, titleExtra, footer, onOpenTimer }: Props<T>) {
-  const { exercises } = useStore();
+  const { exercises, templates } = useStore();
   const derived = useDerived();
   const [picker, setPicker] = useState<null | { replace?: string; supersetWith?: string }>(null);
   const [mergeTarget, setMergeTarget] = useState<string | null>(null);
@@ -52,6 +52,8 @@ export function Editor<T extends Doc>({ mode, value, onChange, bar, titleExtra, 
   const setEx = (id: string, fn: (e: EntryExercise) => EntryExercise) =>
     update((d) => ({ ...d, exercises: d.exercises.map((e) => (e.id === id ? fn(e) : e)) }));
   const workoutId = mode === 'template' ? undefined : value.id;
+  // Live workouts fall back to the template's numbers for sets not done last time.
+  const template = mode === 'live' && 'templateId' in value && value.templateId ? templates.get(value.templateId) : undefined;
   const ssInfo = supersetInfo(value.exercises);
 
   function addExercises(ids: string[], superset = false, withId?: string) {
@@ -59,10 +61,11 @@ export function Editor<T extends Doc>({ mode, value, onChange, bar, titleExtra, 
       const ex = exercises.get(exerciseId);
       const prev = previousSets(derived.history, exerciseId, workoutId);
       const restSeconds = ex?.restSeconds ?? 120;
-      // One set per set done last time, filled with last time's numbers, or one empty set.
+      // One set per set done last time, or one empty set. A live workout leaves the numbers
+      // empty, because last time's already show greyed out.
       const done = mode === 'template' ? undefined : mode === 'past';
       const sets = prev?.length
-        ? prev.map((p) => newSet({ restSeconds, type: p.type, weight: p.weight, reps: p.reps, distance: p.distance, seconds: p.seconds, done }))
+        ? prev.map((p) => fillFrom(newSet({ restSeconds, type: p.type, done }), mode === 'live' ? undefined : p))
         : [newSet({ restSeconds, done })];
       return { id: uid(), exerciseId, restSeconds, sets };
     });
@@ -213,7 +216,8 @@ export function Editor<T extends Doc>({ mode, value, onChange, bar, titleExtra, 
                   ex={ex}
                   mode={mode}
                   collapsed={dragging}
-                  prev={previousSets(derived.history, entry.exerciseId, workoutId)}
+                  prev={mode === 'live' ? suggestedSets(derived.history, value, entry, template) : previousSets(derived.history, entry.exerciseId, workoutId)}
+                  best={mode === 'live' ? derived.best.get(entry.exerciseId) : undefined}
                   onChange={(fn) => setEx(entry.id, fn)}
                   onName={() => Date.now() - lastDrag.current > 400 && setDetail(entry.exerciseId)}
                   onMenu={() => exerciseMenu(entry, ex)}
@@ -288,6 +292,7 @@ function ExerciseBlock({
   mode,
   collapsed,
   prev,
+  best,
   onChange,
   onName,
   onMenu,
@@ -302,7 +307,10 @@ function ExerciseBlock({
   ex: Exercise | undefined;
   mode: EditorMode;
   collapsed: boolean;
+  /** Shown greyed out in the inputs, by row. */
   prev: SetEntry[] | undefined;
+  /** Live mode: best set in each rep range. */
+  best: BestByRange | undefined;
   onChange: (fn: (e: EntryExercise) => EntryExercise) => void;
   onName: () => void;
   onMenu: () => void;
@@ -319,6 +327,8 @@ function ExerciseBlock({
   const cols = columnsFor(category);
   const showTicks = mode !== 'template';
   const showPrev = mode !== 'template';
+  // Live: the best set in the rep range used last time. Past: last time's set.
+  const refs = mode === 'live' ? bestForRows(best, entry.sets, prev, category) : prev;
   const lb = settings.unit === 'lb';
   const grid = `40px ${showPrev ? 'minmax(0,1.6fr) ' : ''}${cols.map(() => 'minmax(0,1fr)').join(' ')}${showTicks ? ' 44px' : ''}`;
 
@@ -351,9 +361,9 @@ function ExerciseBlock({
       const last = e.sets[i - 1];
       const done = mode === 'template' ? undefined : false;
       // Numbers come from, in order: the set just deleted, the same set last time, or
-      // (in a template) the set above. Otherwise the fields stay empty and show a dash.
+      // (in a template) the set above. A live workout shows last time's greyed out instead.
       const d = popDeleted(entry.exerciseId);
-      const from = d?.set ?? prev?.[i] ?? (mode === 'template' ? last : undefined);
+      const from = d?.set ?? (mode === 'live' ? undefined : prev?.[i]) ?? (mode === 'template' ? last : undefined);
       const s = newSet({
         restSeconds: e.restSeconds,
         type: d?.set.type ?? 'normal',
@@ -397,7 +407,7 @@ function ExerciseBlock({
           <div className="sets">
             <div className="sethead" style={{ gridTemplateColumns: grid }}>
               <div>Set</div>
-              {showPrev && <div className="prev">Previous</div>}
+              {showPrev && <div className="prev">{mode === 'live' ? 'Best' : 'Previous'}</div>}
               {cols.map((c) => (
                 <div key={c}>{colLabel(c)}</div>
               ))}
@@ -407,7 +417,7 @@ function ExerciseBlock({
                   aria-label="Complete all sets"
                   onClick={() => {
                     const all = entry.sets.every((s) => s.done);
-                    onChange((e) => ({ ...e, sets: e.sets.map((s, i) => fillFromPrev({ ...s, done: !all, doneAt: !all ? Date.now() : undefined }, prev?.[i])) }));
+                    onChange((e) => ({ ...e, sets: e.sets.map((s, i) => fillFrom({ ...s, done: !all, doneAt: !all ? Date.now() : undefined }, prev?.[i])) }));
                   }}
                 >
                   <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
@@ -434,19 +444,19 @@ function ExerciseBlock({
                       {s.type === 'normal' ? numbers[i] : TAG_LABEL[s.type]}
                     </button>
                     {showPrev && (
-                      <button className="prev" onClick={() => prev?.[i] && setSet(s.id, fillFromPrev({ ...s, weight: null, reps: null, distance: null, seconds: null }, prev[i]))}>
-                        {prev?.[i] ? formatSet(prev[i], category, settings.unit) : '-'}
+                      <button className="prev" onClick={() => refs?.[i] && setSet(s.id, fillFrom({ ...s, weight: null, reps: null, distance: null, seconds: null }, refs[i]))}>
+                        {refs?.[i] ? formatSet(refs[i], category, settings.unit) : '-'}
                       </button>
                     )}
                     {cols.map((c) =>
                       c === 'weight' ? (
-                        <NumInput key={c} label="Weight" signed={category === 'bodyweight'} value={s.weight} scale={lb ? 2.20462 : 1} placeholder={prev?.[i]?.weight != null ? fmt(prev[i].weight! * (lb ? 2.20462 : 1)) : '–'} onChange={(v) => setSet(s.id, { weight: v })} />
+                        <NumInput key={c} label="Weight" signed={category === 'bodyweight'} value={s.weight} scale={lb ? 2.20462 : 1} suggested={prev?.[i]?.weight} placeholder="–" onChange={(v) => setSet(s.id, { weight: v })} />
                       ) : c === 'reps' ? (
-                        <NumInput key={c} label="Reps" decimal={false} value={s.reps} placeholder={prev?.[i]?.reps != null ? String(prev[i].reps) : '–'} onChange={(v) => setSet(s.id, { reps: v })} />
+                        <NumInput key={c} label="Reps" decimal={false} value={s.reps} suggested={prev?.[i]?.reps} placeholder="–" onChange={(v) => setSet(s.id, { reps: v })} />
                       ) : c === 'distance' ? (
-                        <NumInput key={c} label="Distance" value={s.distance} onChange={(v) => setSet(s.id, { distance: v })} />
+                        <NumInput key={c} label="Distance" value={s.distance} suggested={prev?.[i]?.distance} onChange={(v) => setSet(s.id, { distance: v })} />
                       ) : (
-                        <NumInput key={c} label="Minutes" value={s.seconds} scale={1 / 60} placeholder="min" onChange={(v) => setSet(s.id, { seconds: v == null ? null : Math.round(v) })} />
+                        <NumInput key={c} label="Minutes" value={s.seconds} scale={1 / 60} suggested={prev?.[i]?.seconds} placeholder="min" onChange={(v) => setSet(s.id, { seconds: v == null ? null : Math.round(v) })} />
                       ),
                     )}
                     {showTicks && (
@@ -456,7 +466,7 @@ function ExerciseBlock({
                         onClick={() => {
                           unlockAudio();
                           if (s.done) return setSet(s.id, { done: false, doneAt: undefined });
-                          setSet(s.id, { ...fillFromPrev(s, prev?.[i]), done: true, doneAt: Date.now() });
+                          setSet(s.id, { ...fillFrom(s, prev?.[i]), done: true, doneAt: Date.now() });
                           // In a superset the rest comes after the last exercise of the round.
                           if (mode === 'live' && (!ss || ss.index === ss.count - 1)) {
                             startRest(s.restSeconds, ex?.name, s.id);
@@ -498,20 +508,6 @@ function ExerciseBlock({
       )}
     </div>
   );
-}
-
-const fmt = (n: number) => String(Math.round(n * 100) / 100);
-
-/** Strong fills empty fields from Previous when a set is ticked. */
-function fillFromPrev(s: SetEntry, p: SetEntry | undefined): SetEntry {
-  if (!p) return s;
-  return {
-    ...s,
-    weight: s.weight ?? p.weight,
-    reps: s.reps ?? p.reps,
-    distance: s.distance ?? p.distance,
-    seconds: s.seconds ?? p.seconds,
-  };
 }
 
 /**

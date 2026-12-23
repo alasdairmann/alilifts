@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { applyValues, compareToTemplate, rebuildTemplate, workoutFromTemplate } from '../src/shared/finish';
 import { newSet, type Template } from '../src/shared/model';
+import { fillFrom, suggestedSets } from '../src/shared/stats';
 
 const tpl = (): Template => ({
   id: 't1',
@@ -13,14 +14,27 @@ const tpl = (): Template => ({
   ],
 });
 
+/** Started from the template and ticked with the template's own numbers. */
+const performed = (t: Template) => {
+  const w = workoutFromTemplate(t);
+  w.exercises.forEach((e) => {
+    const suggested = suggestedSets(new Map(), w, e, t);
+    e.sets = e.sets.map((s, i) => fillFrom(s, suggested[i]));
+  });
+  return w;
+};
+
 describe('finish prompt', () => {
+  it('starts with empty numbers, so they show greyed out', () => {
+    expect(workoutFromTemplate(tpl()).exercises[0].sets.map((s) => [s.weight, s.reps])).toEqual([[null, null], [null, null]]);
+  });
   it('no change means no prompt', () => {
     const t = tpl();
-    expect(compareToTemplate(workoutFromTemplate(t), t)).toBe('none');
+    expect(compareToTemplate(performed(t), t)).toBe('none');
   });
   it('detects value changes and writes them back to matching sets', () => {
     const t = tpl();
-    const w = workoutFromTemplate(t);
+    const w = performed(t);
     w.exercises[0].sets[1].weight = 105;
     w.exercises[0].sets[1].done = true;
     w.exercises[0].sets[0].done = true;
@@ -31,7 +45,7 @@ describe('finish prompt', () => {
   });
   it('detects structure changes, and both', () => {
     const t = tpl();
-    const w = workoutFromTemplate(t);
+    const w = performed(t);
     w.exercises.reverse();
     expect(compareToTemplate(w, t)).toBe('structure');
     w.exercises[0].sets[0].reps = 12;
