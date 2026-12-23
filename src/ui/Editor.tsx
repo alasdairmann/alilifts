@@ -2,11 +2,12 @@ import { DndContext, MeasuringStrategy, MouseSensor, TouchSensor, closestCenter,
 import { SortableContext, arrayMove, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { columnsFor, formatRest, formatSet, newSet, uid, type EntryExercise, type Exercise, type SetEntry, type SetType, type Template, type Workout } from '../shared/model';
-import { bestForRows, fillFromPrev, previousSets, suggestedSets, type BestByRange } from '../shared/stats';
+import { columnsFor, formatRest, formatSet, newSet, uid, type EntryExercise, type Exercise, type RepRange, type SetEntry, type SetType, type Template, type Workout } from '../shared/model';
+import { bestOptions, fillFromPrev, pickBest, previousSets, rowRanges, suggestedSets, type BestByRange, type BestOption } from '../shared/stats';
 import { put, useStore } from '../store';
 import { setRestRemaining, skipRest, startRest, unlockAudio, useRestTimer } from '../timer';
 import { Menu, Prompt, RestPicker, useTick, type MenuItem } from './common';
+import { BestCell } from './BestCell';
 import { ExerciseDetail } from './ExerciseDetail';
 import { ExercisePicker } from './ExercisePicker';
 import { IconCheck } from './icons';
@@ -218,6 +219,10 @@ export function Editor<T extends Doc>({ mode, value, onChange, bar, titleExtra, 
                   collapsed={dragging}
                   prev={mode === 'live' ? suggestedSets(derived.history, value, entry, template) : previousSets(derived.history, entry.exerciseId, workoutId)}
                   best={mode === 'live' ? derived.best.get(entry.exerciseId) : undefined}
+                  bestOptions={(range) => bestOptions(derived.history.get(entry.exerciseId) ?? [], ex, range)}
+                  onPickBest={(range, o) => {
+                    if (ex && 'startedAt' in value) void put('exercises', pickBest(derived.history.get(ex.id) ?? [], ex, range, o, value.startedAt));
+                  }}
                   onChange={(fn) => setEx(entry.id, fn)}
                   onName={() => Date.now() - lastDrag.current > 400 && setDetail(entry.exerciseId)}
                   onMenu={() => exerciseMenu(entry, ex)}
@@ -293,6 +298,8 @@ function ExerciseBlock({
   collapsed,
   prev,
   best,
+  bestOptions,
+  onPickBest,
   onChange,
   onName,
   onMenu,
@@ -311,6 +318,8 @@ function ExerciseBlock({
   prev: SetEntry[] | undefined;
   /** Live mode: best set in each rep range. */
   best: BestByRange | undefined;
+  bestOptions: (range: RepRange) => BestOption[];
+  onPickBest: (range: RepRange, o: BestOption) => void;
   onChange: (fn: (e: EntryExercise) => EntryExercise) => void;
   onName: () => void;
   onMenu: () => void;
@@ -328,7 +337,8 @@ function ExerciseBlock({
   const showTicks = mode !== 'template';
   const showPrev = mode !== 'template';
   // Live: the best set in the rep range used last time. Past: last time's set.
-  const refs = mode === 'live' ? bestForRows(best, entry.sets, prev, category) : prev;
+  const ranges = mode === 'live' ? rowRanges(entry.sets, prev, category) : [];
+  const refs = mode === 'live' ? ranges.map((r) => r && best?.[r]) : prev;
   const lb = settings.unit === 'lb';
   const grid = `40px ${showPrev ? 'minmax(0,1.6fr) ' : ''}${cols.map(() => 'minmax(0,1fr)').join(' ')}${showTicks ? ' 44px' : ''}`;
 
@@ -444,9 +454,16 @@ function ExerciseBlock({
                       {s.type === 'normal' ? numbers[i] : TAG_LABEL[s.type]}
                     </button>
                     {showPrev && (
-                      <button className="prev" onClick={() => refs?.[i] && setSet(s.id, fillFromPrev({ ...s, weight: null, reps: null, distance: null, seconds: null }, refs[i]))}>
+                      <BestCell
+                        category={category}
+                        unit={settings.unit}
+                        range={ranges[i]}
+                        options={bestOptions}
+                        onPick={onPickBest}
+                        onTap={() => refs?.[i] && setSet(s.id, fillFromPrev({ ...s, weight: null, reps: null, distance: null, seconds: null }, refs[i]))}
+                      >
                         {refs?.[i] ? formatSet(refs[i], category, settings.unit) : '-'}
-                      </button>
+                      </BestCell>
                     )}
                     {cols.map((c) =>
                       c === 'weight' ? (

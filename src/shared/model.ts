@@ -67,6 +67,16 @@ export interface SyncFields {
   deleted?: boolean; // tombstone, synced so deletions do not reappear
 }
 
+/** Heavy, medium and light work, or 'any' for cardio and timed exercises, which have no reps. */
+export type RepRange = 'low' | 'mid' | 'high' | 'any';
+
+/** A best set chosen by hand, for example after moving to a gym whose machine reads differently. */
+export interface BestPick {
+  set: Pick<SetEntry, 'weight' | 'reps' | 'distance' | 'seconds'>;
+  /** Workouts started from here on can beat the pick. Earlier ones no longer count. */
+  since: number;
+}
+
 export interface Exercise extends SyncFields {
   name: string;
   bodyParts: BodyPart[]; // primary first
@@ -77,6 +87,8 @@ export interface Exercise extends SyncFields {
   warmupRestSeconds: number;
   /** Records only count workouts started at or after this time (set by Clear Records). */
   recordsFrom?: number;
+  /** Best sets chosen by hand in the live workout, per rep range. */
+  bestPicks?: Partial<Record<RepRange, BestPick>>;
 }
 
 export interface SetEntry {

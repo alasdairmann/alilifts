@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { newSet, type Category, type Exercise, type SetEntry, type Workout } from '../src/shared/model';
-import { bestForRows, derive, fillFromPrev, repRange, suggestedSets } from '../src/shared/stats';
+import { bestOptions, derive, fillFromPrev, pickBest, repRange, rowRanges, suggestedSets } from '../src/shared/stats';
 
 const ex = (category: Category = 'machine', extra: Partial<Exercise> = {}): Exercise => ({
   id: 'x', updatedAt: 1, name: 'X', bodyParts: [], category, isCustom: false, restSeconds: 120, warmupRestSeconds: 60, ...extra,
@@ -34,12 +34,52 @@ describe('best set by rep range', () => {
   });
   it('uses one overall best for timed exercises', () => {
     const b = best([workout(1, [newSet({ seconds: 60, done: true }), newSet({ seconds: 90, done: true })])], ex('duration'));
-    expect(bestForRows(b, [newSet()], undefined, 'duration')[0]?.seconds).toBe(90);
+    expect(rowRanges([newSet()], undefined, 'duration')).toEqual(['any']);
+    expect(b.any?.seconds).toBe(90);
   });
   it('picks the range per row from last time, and follows on for added rows', () => {
-    const ws = [workout(1, [set(180, 5), set(140, 10)]), workout(2, [set(170, 5), set(130, 10)])];
     const rows = [newSet(), newSet(), newSet(), newSet({ type: 'warmup' })];
-    expect(bestForRows(best(ws), rows, ws[1].exercises[0].sets, 'machine').map(nums)).toEqual([[180, 5], [140, 10], [140, 10], undefined]);
+    expect(rowRanges(rows, [set(170, 5), set(130, 10)], 'machine')).toEqual(['low', 'mid', 'mid', undefined]);
+  });
+  it('keeps a tired later set in the range of set 1', () => {
+    const rows = [newSet(), newSet()];
+    expect(rowRanges(rows, [set(32.5, 9), set(32.5, 5)], 'dumbbell')).toEqual(['mid', 'mid']);
+    expect(rowRanges(rows, [set(32.5, 9), set(30, 6)], 'dumbbell')).toEqual(['mid', 'mid']);
+    expect(rowRanges(rows, [set(32.5, 9), set(38, 5)], 'dumbbell')).toEqual(['mid', 'low']);
+  });
+});
+
+describe('picking another best', () => {
+  // Gym A reads about 200 kg, gym B about 100 kg on the same machine.
+  const ws = [workout(1, [set(103, 5)]), workout(2, [set(200, 6), set(200, 12)]), workout(3, [set(198, 6)]), workout(4, [set(100, 5)])];
+  const hist = (extra: Workout[] = [], e = ex()) => derive([...ws, ...extra], new Map([['x', e]]));
+  const options = (extra: Workout[] = [], e = ex(), range: 'low' | 'mid' = 'low') => bestOptions(hist(extra, e).history.get('x')!, e, range);
+  const pick = (e: Exercise, range: 'low' | 'mid', weight: number, since: number, extra: Workout[] = []) =>
+    pickBest(hist(extra, e).history.get('x')!, e, range, options(extra, e, range).find((o) => o.set.weight === weight)!, since);
+
+  it('offers the all-time best, then one set per distinct weight', () => {
+    expect(options().map((o) => [...nums(o.set)!, o.allTime, o.current])).toEqual([[200, 6, true, true], [103, 5, false, false]]);
+  });
+  it('replaces the best, then builds on it from that workout', () => {
+    const e = pick(ex(), 'low', 103, 5);
+    expect(nums(hist([], e).best.get('x')!.low)).toEqual([103, 5]);
+    expect(nums(hist([workout(5, [set(105, 6)])], e).best.get('x')!.low)).toEqual([105, 6]);
+    expect(options([], e).find((o) => o.current)?.set.weight).toBe(103);
+  });
+  it('leaves out the other machine in other ranges, but not new sets', () => {
+    const e = pick(ex(), 'low', 103, 5);
+    expect(hist([], e).best.get('x')!.mid).toBeUndefined();
+    expect(nums(hist([workout(5, [set(90, 10)])], e).best.get('x')!.mid)).toEqual([90, 10]);
+  });
+  it('going back to the all-time best removes picks from the other machine', () => {
+    const e = pick(ex(), 'low', 103, 5);
+    expect(e.bestPicks?.low?.since).toBe(5);
+    expect(pick(e, 'low', 200, 6).bestPicks).toBeUndefined();
+    expect(pick(e, 'mid', 200, 6).bestPicks).toBeUndefined();
+  });
+  it('is forgotten when records are cleared', () => {
+    const e = { ...pick(ex(), 'low', 103, 5), recordsFrom: 6 };
+    expect(hist([workout(7, [set(80, 5)])], e).best.get('x')!.low?.weight).toBe(80);
   });
 });
 

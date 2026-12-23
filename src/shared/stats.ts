@@ -1,4 +1,4 @@
-import type { Category, EntryExercise, Exercise, SetEntry, Template, Workout } from './model';
+import { newSet, type BestPick, type Category, type EntryExercise, type Exercise, type RepRange, type SetEntry, type Template, type Workout } from './model';
 
 /** Brzycki estimated one rep max. Only meaningful up to 12 reps. */
 export function e1rm(weight: number, reps: number): number {
@@ -40,50 +40,158 @@ export function bestSet(sets: SetEntry[], category: Category): SetEntry | undefi
   return pool.reduce<SetEntry | undefined>((b, s) => (!b || score(s) > score(b) ? s : b), undefined);
 }
 
-/** Heavy, medium and light work. The gaps between "about 5", "8 to 12" and "15 plus" go to the nearer side. */
-export type RepRange = 'low' | 'mid' | 'high';
-export function repRange(reps: number): RepRange {
-  return reps <= 6 ? 'low' : reps <= 14 ? 'mid' : 'high';
-}
-/** Cardio and timed exercises have no reps, so they keep a single best under 'any'. */
-export type BestByRange = Partial<Record<RepRange | 'any', SetEntry>>;
+export type BestByRange = Partial<Record<RepRange, SetEntry>>;
 
 const hasReps = (c: Category) => c !== 'cardio' && c !== 'duration';
 
+/** The gaps between "about 5", "8 to 12" and "15 plus" go to the nearer side. */
+export function repRange(reps: number): RepRange {
+  return reps <= 6 ? 'low' : reps <= 14 ? 'mid' : 'high';
+}
+export const RANGE_LABEL: Record<RepRange, string> = { low: '1-6 reps', mid: '7-14 reps', high: '15+ reps', any: '' };
+
+/** The range a completed set counts towards, if any. */
+function rangeOf(s: SetEntry, category: Category): RepRange | undefined {
+  if (!counts(s)) return undefined;
+  if (!hasReps(category)) return 'any';
+  return s.reps && s.reps > 0 ? repRange(s.reps) : undefined;
+}
+
+/**
+ * Estimated one rep max for comparing sets, or 0 where weight doesn't tell (bodyweight, timed).
+ * This uses Epley rather than Brzycki, which breaks down on high reps.
+ */
+function strength(s: Pick<SetEntry, 'weight' | 'reps'>, category: Category): number {
+  if (category === 'bodyweight' || !hasReps(category)) return 0;
+  return (s.weight ?? 0) * (1 + (s.reps ?? 0) / 30);
+}
+
 /**
  * Is `a` a better set than `b`? Weighted sets compare by estimated one rep max, so 138 x 11
- * beats 142 x 7. This uses Epley rather than Brzycki, which breaks down on high reps.
- * Bodyweight sets compare by added weight, then reps, because body weight isn't recorded.
+ * beats 142 x 7. Bodyweight sets compare by added weight, then reps, because body weight
+ * isn't recorded.
  */
 function beats(a: SetEntry, b: SetEntry, category: Category): boolean {
-  const est = (s: SetEntry) => (category === 'bodyweight' ? 0 : (s.weight ?? 0) * (1 + (s.reps ?? 0) / 30));
-  const diff = est(a) - est(b) || (a.weight ?? 0) - (b.weight ?? 0) || (a.reps ?? 0) - (b.reps ?? 0);
-  return diff > 0;
+  if (!hasReps(category)) return bestSet([b, a], category) === a;
+  return (strength(a, category) - strength(b, category) || (a.weight ?? 0) - (b.weight ?? 0) || (a.reps ?? 0) - (b.reps ?? 0)) > 0;
 }
 
-function addToBest(best: BestByRange, sets: SetEntry[], category: Category) {
-  if (!hasReps(category)) {
-    const top = bestSet([...(best.any ? [best.any] : []), ...sets.filter(counts)], category);
-    if (top) best.any = top;
-    return;
+/** Sets further apart than this in strength are taken to come from different machines. */
+const SAME_MACHINE = 1.25;
+
+type ExerciseHistory = { workout: Workout; sets: SetEntry[] }[];
+
+/**
+ * The best set in each rep range. A set picked by hand replaces everything before it, and
+ * later workouts build on it. In the other ranges, older sets far stronger than the pick are
+ * left out, as they come from a machine with different numbers.
+ */
+function bestByRange(history: ExerciseHistory, exercise: Exercise | undefined, usePicks = true): BestByRange {
+  const category = exercise?.category ?? 'machine';
+  const from = exercise?.recordsFrom ?? -Infinity;
+  const picks = usePicks ? activePicks(exercise) : {};
+  const all = Object.values(picks);
+  const top = Math.max(0, ...all.map((p) => strength(p.set, category)));
+  const limit = top ? top * SAME_MACHINE : Infinity;
+  const firstPick = Math.min(...all.map((p) => p.since));
+  const best: BestByRange = {};
+  for (const [range, p] of Object.entries(picks)) best[range as RepRange] = newSet({ ...p.set, id: `pick:${range}`, done: true });
+  for (const { workout, sets } of history) {
+    if (workout.startedAt < from) continue;
+    for (const s of sets) {
+      const range = rangeOf(s, category);
+      if (!range) continue;
+      const pick = picks[range];
+      if (pick ? workout.startedAt < pick.since : workout.startedAt < firstPick && strength(s, category) > limit) continue;
+      const cur = best[range];
+      if (!cur || beats(s, cur, category)) best[range] = s;
+    }
   }
-  for (const s of sets) {
-    if (!counts(s) || !s.reps || s.reps < 0) continue;
-    const range = repRange(s.reps);
-    const cur = best[range];
-    if (!cur || beats(s, cur, category)) best[range] = s;
-  }
+  return best;
 }
 
-/** The best set to show for each row: from the rep range that row was in last time. */
-export function bestForRows(best: BestByRange | undefined, rows: SetEntry[], last: (SetEntry | undefined)[] | undefined, category: Category): (SetEntry | undefined)[] {
-  // A row added beyond last time's sets follows the typed reps, or the last known set.
-  const fallback = last?.findLast((s) => s?.reps)?.reps;
+/** Picks made before Clear Records no longer count. */
+function activePicks(exercise: Exercise | undefined): NonNullable<Exercise['bestPicks']> {
+  const from = exercise?.recordsFrom ?? -Infinity;
+  return Object.fromEntries(Object.entries(exercise?.bestPicks ?? {}).filter(([, p]) => p.since >= from));
+}
+
+const sameNumbers = (a: BestPick['set'], b: BestPick['set']) =>
+  (a.weight ?? 0) === (b.weight ?? 0) && (a.reps ?? 0) === (b.reps ?? 0) && (a.distance ?? 0) === (b.distance ?? 0) && (a.seconds ?? 0) === (b.seconds ?? 0);
+
+export interface BestOption {
+  set: SetEntry;
+  at: number;
+  allTime: boolean;
+  current: boolean;
+}
+
+/**
+ * Other sets to use as the best: the all-time best, then the best at each distinct weight,
+ * most recently used first. Weights within 5% share one option, so a different machine isn't
+ * buried under small steps on the usual one.
+ */
+export function bestOptions(history: ExerciseHistory, exercise: Exercise | undefined, range: RepRange, max = 7): BestOption[] {
+  const category = exercise?.category ?? 'machine';
+  const from = exercise?.recordsFrom ?? -Infinity;
+  const current = bestByRange(history, exercise)[range];
+  const allTime = bestByRange(history, exercise, false)[range];
+  const groups: { weight: number; set: SetEntry; at: number }[] = [];
+  for (const { workout, sets } of history) {
+    if (workout.startedAt < from) continue;
+    for (const s of sets) {
+      if (rangeOf(s, category) !== range) continue;
+      const w = s.weight ?? 0;
+      const g = groups.find((x) => (strength(s, category) && x.weight ? Math.abs(w / x.weight - 1) <= 0.05 : sameNumbers(s, x.set)));
+      if (!g) groups.push({ weight: w, set: s, at: workout.startedAt });
+      else if (beats(s, g.set, category)) Object.assign(g, { set: s, at: workout.startedAt });
+    }
+  }
+  const options = groups.map(({ set, at }) => ({ set, at, allTime: !!allTime && sameNumbers(set, allTime), current: !!current && sameNumbers(set, current) }));
+  // The all-time best comes first, and the one in use is never cut off.
+  const rank = (o: BestOption) => (o.allTime ? 0 : o.current ? 1 : 2);
+  const keep = new Set([...options].sort((a, b) => rank(a) - rank(b)).slice(0, max));
+  return options.filter((o) => keep.has(o)).sort((a, b) => Number(b.allTime) - Number(a.allTime));
+}
+
+/**
+ * Use `option` as the best in `range` from the workout started at `since`. Picks in other
+ * ranges stay only if they look like the same machine. Going back to the all-time best
+ * removes the pick.
+ */
+export function pickBest(history: ExerciseHistory, exercise: Exercise, range: RepRange, option: BestOption, since: number): Exercise {
+  const best = bestByRange(history, exercise);
+  const strong = strength(option.set, exercise.category);
+  const numbers = ({ weight, reps, distance, seconds }: BestPick['set']): BestPick['set'] => ({ weight, reps, distance, seconds });
+  const picks: NonNullable<Exercise['bestPicks']> = {};
+  for (const [key, old] of Object.entries(activePicks(exercise))) {
+    const r = key as RepRange;
+    if (r === range) continue;
+    const fits = [best[r], old.set].find((s) => {
+      const ratio = s ? strength(s, exercise.category) / strong : 0;
+      return ratio <= SAME_MACHINE && ratio >= 1 / SAME_MACHINE;
+    });
+    if (fits) picks[r] = { set: numbers(fits), since };
+  }
+  if (!option.allTime) picks[range] = { set: numbers(option.set), since };
+  return { ...exercise, bestPicks: Object.keys(picks).length ? picks : undefined };
+}
+
+/**
+ * The rep range of each row, from what that row was last time. A later set with fewer reps at
+ * set 1's weight or less is tired rather than heavy, so it stays in set 1's range.
+ */
+export function rowRanges(rows: SetEntry[], last: SetEntry[] | undefined, category: Category): (RepRange | undefined)[] {
+  if (!hasReps(category)) return rows.map((row) => (row.type === 'warmup' ? undefined : 'any'));
+  // A row added beyond last time's sets follows the typed numbers, or the last known set.
+  const fallback = last?.findLast((s) => s.reps);
+  const basis = rows.map((row, i) => (last?.[i]?.reps ? last[i] : row.reps ? row : fallback));
+  const first = basis.find((b, i) => b && rows[i].type !== 'warmup');
   return rows.map((row, i) => {
-    if (!best || row.type === 'warmup') return undefined;
-    if (!hasReps(category)) return best.any;
-    const reps = last?.[i]?.reps || row.reps || fallback;
-    return reps ? best[repRange(reps)] : undefined;
+    const b = basis[i];
+    if (!b?.reps || row.type === 'warmup') return undefined;
+    const tired = first?.reps && b.reps < first.reps && (b.weight ?? first.weight ?? 0) <= (first.weight ?? 0);
+    return repRange(tired ? first.reps! : b.reps);
   });
 }
 
@@ -145,9 +253,6 @@ export function derive(workouts: Workout[], exercises: Map<string, Exercise>): D
       const r = records.get(exId) ?? { byReps: {} };
       // After Clear Records, older workouts stay in history but don't count.
       if (exercise?.recordsFrom != null && w.startedAt < exercise.recordsFrom) continue;
-      const top = best.get(exId) ?? {};
-      addToBest(top, sets, cat);
-      best.set(exId, top);
       const weighted = cat !== 'bodyweight' && cat !== 'cardio' && cat !== 'duration';
       // A workout counts at most one PR per record type per exercise, as Strong does.
       const hit = new Map<PRKind, PR>();
@@ -192,7 +297,10 @@ export function derive(workouts: Workout[], exercises: Map<string, Exercise>): D
     prCount.set(w.id, broken.length);
     if (broken.length) prs.set(w.id, broken);
   }
-  for (const list of history.values()) list.reverse();
+  for (const [exId, list] of history) {
+    list.reverse();
+    best.set(exId, bestByRange(list, exercises.get(exId)));
+  }
   return { records, best, prCount, history, prs, ordinal };
 }
 
