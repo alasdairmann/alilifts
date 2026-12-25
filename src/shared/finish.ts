@@ -59,7 +59,7 @@ export function rebuildTemplate(t: Template, w: Workout): Template {
   return { ...fresh, note: t.note, folder: t.folder };
 }
 
-/** A new live workout copied from a template. Previous values fill the inputs where the template has none. */
+/** A new live workout copied from a template. Numbers start empty: the editor suggests last time's, greyed out. */
 export function workoutFromTemplate(t: Template): Workout {
   return {
     id: uid(),
@@ -75,7 +75,7 @@ export function workoutFromTemplate(t: Template): Workout {
       restSeconds: e.restSeconds,
       note: e.note,
       supersetGroup: e.supersetGroup,
-      sets: e.sets.map((s) => newSet({ type: s.type, weight: s.weight, reps: s.reps, distance: s.distance, seconds: s.seconds, restSeconds: s.restSeconds, done: false })),
+      sets: e.sets.map((s) => newSet({ type: s.type, restSeconds: s.restSeconds, done: false })),
     })),
   };
 }

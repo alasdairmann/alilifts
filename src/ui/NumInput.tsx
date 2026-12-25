@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 export function NumInput({
   value,
   onChange,
+  suggested,
   placeholder,
   decimal = true,
   scale = 1,
@@ -13,6 +14,8 @@ export function NumInput({
 }: {
   value: number | null | undefined;
   onChange: (v: number | null) => void;
+  /** Shown greyed out while the field is empty, in stored units. */
+  suggested?: number | null;
   placeholder?: string;
   decimal?: boolean;
   /** Display = stored * scale (e.g. kg -> lb). */
@@ -24,10 +27,11 @@ export function NumInput({
 }) {
   const shown = (v: number | null | undefined) => (v == null ? '' : String(Math.round((signed ? Math.abs(v) : v) * scale * 100) / 100));
   const [text, setText] = useState(shown(value));
-  const [neg, setNeg] = useState((value ?? 0) < 0);
+  const [neg, setNeg] = useState((value ?? suggested ?? 0) < 0);
   useEffect(() => {
-    if (value != null && value !== 0) setNeg(value < 0);
-  }, [value]);
+    const v = value ?? suggested;
+    if (v) setNeg(v < 0);
+  }, [value, suggested]);
   const focused = useRef(false);
   useEffect(() => {
     if (!focused.current) setText(shown(value));
@@ -39,7 +43,7 @@ export function NumInput({
       aria-label={label}
       inputMode={decimal ? 'decimal' : 'numeric'}
       enterKeyHint="next"
-      placeholder={placeholder}
+      placeholder={suggested != null ? shown(suggested) : placeholder}
       value={text}
       onFocus={(e) => {
         focused.current = true;
@@ -77,7 +81,8 @@ export function NumInput({
         aria-label={neg ? 'Assisted (negative weight), tap for added weight' : 'Added weight, tap for assisted (negative)'}
         onClick={() => {
           setNeg(!neg);
-          if (value) onChange(-value);
+          const v = value ?? suggested;
+          if (v) onChange(neg ? Math.abs(v) : -Math.abs(v));
         }}
       >
         {neg ? '−' : '+'}

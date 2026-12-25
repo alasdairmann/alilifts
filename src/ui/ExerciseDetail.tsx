@@ -3,6 +3,8 @@ import { CATEGORIES, formatSet, formatWeight, trimNum, type BodyPart } from '../
 import { put, remove, useStore } from '../store';
 import { PastWorkoutEditor } from './PastWorkoutEditor';
 import { Dialog, Sheet, fmtDate } from './common';
+import { atGym, gymFor } from '../shared/gyms';
+import { useCurrentGym } from './Gyms';
 import { ExerciseForm } from './ExerciseForm';
 import { IconX } from './icons';
 import { diagramMuscles, guideFor } from '../shared/guides';
@@ -10,19 +12,25 @@ import { PATTERNS } from './figure/patterns';
 import { useDerived } from './useDerived';
 
 
-export function ExerciseDetail({ id, onClose }: { id: string; onClose: () => void }) {
+/** `gym` is the gym to compare with, when it isn't the one in use now. */
+export function ExerciseDetail({ id, gym: at, onClose }: { id: string; gym?: string; onClose: () => void }) {
   const { exercises, settings, workouts } = useStore();
-  const { history, records } = useDerived();
+  const { history, records, gymRecords } = useDerived();
+  const current = useCurrentGym();
+  const gym = at ?? current;
   const ex = exercises.get(id);
   const guide = ex ? guideFor(ex.name) : undefined;
   const [tab, setTab] = useState<'guide' | 'history' | 'records'>(guide ? 'guide' : 'history');
+  const [hereOnly, setHereOnly] = useState(() => !!gymFor(ex?.category, gym, settings.gymScope));
   const [editing, setEditing] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
   const [fixing, setFixing] = useState<string | null>(null);
   if (!ex) return null;
   const h = history.get(id) ?? [];
-  const r = records.get(id);
+  const only = hereOnly ? gym : undefined;
+  const shown = atGym(h, only);
+  const r = only ? gymRecords.get(only)?.get(id) : records.get(id);
   const u = settings.unit;
   const w = (kg: number) => formatWeight(kg, ex.category, u);
   const rows: { label: string; value: string; at: number; workoutId: string }[] = [];
@@ -61,6 +69,16 @@ export function ExerciseDetail({ id, onClose }: { id: string; onClose: () => voi
             Records
           </button>
         </div>
+        {tab !== 'guide' && gym && (
+          <div className="seg" role="group" aria-label="Gyms to show">
+            <button className={only ? 'on' : ''} aria-pressed={!!only} onClick={() => setHereOnly(true)}>
+              {gym}
+            </button>
+            <button className={only ? '' : 'on'} aria-pressed={!only} onClick={() => setHereOnly(false)}>
+              All Gyms
+            </button>
+          </div>
+        )}
         {tab === 'guide' &&
           (guide ? (
             <div className="guide">
@@ -83,15 +101,15 @@ export function ExerciseDetail({ id, onClose }: { id: string; onClose: () => voi
             <div className="empty">No guide for this exercise yet</div>
           ))}
         {tab === 'history' &&
-          (h.length === 0 ? (
-            <div className="empty">No completed sets yet</div>
+          (shown.length === 0 ? (
+            <div className="empty">No completed sets {only ? `at ${only} ` : ''}yet</div>
           ) : (
-            h.map(({ workout, sets }) => (
+            shown.map(({ workout, sets }) => (
               <div className="card" key={workout.id} style={{ marginBottom: 8 }}>
                 <div className="row">
                   <b>{workout.name}</b>
                   <span className="spacer" />
-                  <span className="muted small">{fmtDate(workout.startedAt)}</span>
+                  <span className="muted small">{fmtDate(workout.startedAt)}{!only && workout.gym && ` · ${workout.gym}`}</span>
                 </div>
                 {sets.map((s, i) => (
                   <div key={s.id} className="row small" style={{ marginTop: 4 }}>
@@ -151,7 +169,7 @@ export function ExerciseDetail({ id, onClose }: { id: string; onClose: () => voi
       {confirmClear && (
         <Dialog
           title="Clear records?"
-          text={`Records for ${ex.name} start again from your next workout with it. Past workouts and their sets stay as they are. You can bring the old records back later.`}
+          text={`Records for ${ex.name} start again from your next workout with it${gym ? ', at every gym' : ''}. Past workouts and their sets stay as they are. You can bring the old records back later.`}
           onClose={() => setConfirmClear(false)}
           actions={[
             {

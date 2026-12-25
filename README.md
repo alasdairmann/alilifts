@@ -14,6 +14,14 @@ The spec is the PRD "AliLifts PRD: a personal replacement for Strong".
 | Sync API + hosting | `worker/index.ts` | One Cloudflare Worker serves the files and `POST api/sync`, backed by D1 |
 | Strong import | `src/shared/importStrong.ts` | Tested against the real export (232 workouts, 5,917 sets, 117 exercises) |
 
+### Gyms
+
+A workout can carry a gym name (`gym`), picked with the tags at the top of the Start tab or the workout.
+Machine and cable exercises then take their best sets, greyed numbers and PRs only from workouts at that
+gym (`src/shared/gyms.ts`). Free weights share one history, unless Settings > Gyms is set to Everything.
+A new workout starts at the gym of the last one. The Machines/Everything setting is kept per device; the
+tag on each workout syncs.
+
 ### Private link
 
 Everything lives under `/k/<SYNC_KEY>/`. Any other path returns 404, and the sync API only answers
