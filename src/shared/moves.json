@@ -1,0 +1,1650 @@
+{
+ "ali-armchair-leg-raise": [
+  {
+   "name": "Abs",
+   "share": 1
+  },
+  {
+   "name": "Hip Flexors",
+   "share": 0.8
+  },
+  {
+   "name": "Triceps",
+   "share": 0.4
+  }
+ ],
+ "ali-atg-split-squat": [
+  {
+   "name": "Quads",
+   "share": 1
+  },
+  {
+   "name": "Glutes",
+   "share": 0.8
+  },
+  {
+   "name": "Adductors",
+   "share": 0.4
+  },
+  {
+   "name": "Hamstrings",
+   "share": 0.3
+  },
+  {
+   "name": "Calves",
+   "share": 0.3
+  }
+ ],
+ "ali-band-hammer-curl": [
+  {
+   "name": "Biceps",
+   "share": 0.9
+  },
+  {
+   "name": "Forearms",
+   "share": 0.8
+  }
+ ],
+ "ali-band-leg-kickback": [
+  {
+   "name": "Hamstrings",
+   "share": 1
+  },
+  {
+   "name": "Glutes",
+   "share": 0.9
+  },
+  {
+   "name": "Lower Back",
+   "share": 0.3
+  }
+ ],
+ "ali-band-overhead-extension": [
+  {
+   "name": "Triceps",
+   "share": 1
+  }
+ ],
+ "ali-band-pull-apart": [
+  {
+   "name": "Rear Delts",
+   "share": 1
+  },
+  {
+   "name": "Upper Back",
+   "share": 0.9
+  },
+  {
+   "name": "Traps",
+   "share": 0.5
+  }
+ ],
+ "ali-band-underhand-pulldown": [
+  {
+   "name": "Lats",
+   "share": 1
+  },
+  {
+   "name": "Biceps",
+   "share": 0.8
+  },
+  {
+   "name": "Upper Back",
+   "share": 0.6
+  },
+  {
+   "name": "Forearms",
+   "share": 0.4
+  }
+ ],
+ "ali-band-upright-row": [
+  {
+   "name": "Side Delts",
+   "share": 1
+  },
+  {
+   "name": "Traps",
+   "share": 0.9
+  },
+  {
+   "name": "Front Delts",
+   "share": 0.5
+  },
+  {
+   "name": "Biceps",
+   "share": 0.3
+  }
+ ],
+ "ali-barbell-calf-raise": [
+  {
+   "name": "Calves",
+   "share": 1
+  }
+ ],
+ "ali-bodyweight-calf-raise": [
+  {
+   "name": "Calves",
+   "share": 1
+  }
+ ],
+ "ali-cable-rdl": [
+  {
+   "name": "Hamstrings",
+   "share": 1
+  },
+  {
+   "name": "Glutes",
+   "share": 0.9
+  },
+  {
+   "name": "Lower Back",
+   "share": 0.65
+  },
+  {
+   "name": "Adductors",
+   "share": 0.4
+  },
+  {
+   "name": "Forearms",
+   "share": 0.35
+  },
+  {
+   "name": "Upper Back",
+   "share": 0.3
+  }
+ ],
+ "ali-dumbbell-calf-raise": [
+  {
+   "name": "Calves",
+   "share": 1
+  }
+ ],
+ "ali-dumbbell-rdl": [
+  {
+   "name": "Hamstrings",
+   "share": 1
+  },
+  {
+   "name": "Glutes",
+   "share": 0.9
+  },
+  {
+   "name": "Lower Back",
+   "share": 0.65
+  },
+  {
+   "name": "Adductors",
+   "share": 0.4
+  },
+  {
+   "name": "Forearms",
+   "share": 0.35
+  },
+  {
+   "name": "Upper Back",
+   "share": 0.3
+  }
+ ],
+ "ali-hamstring-walkout": [
+  {
+   "name": "Hamstrings",
+   "share": 1
+  },
+  {
+   "name": "Glutes",
+   "share": 0.7
+  },
+  {
+   "name": "Lower Back",
+   "share": 0.3
+  },
+  {
+   "name": "Calves",
+   "share": 0.3
+  }
+ ],
+ "ali-hanging-windmill": [
+  {
+   "name": "Obliques",
+   "share": 1
+  },
+  {
+   "name": "Abs",
+   "share": 0.95
+  },
+  {
+   "name": "Hip Flexors",
+   "share": 0.6
+  },
+  {
+   "name": "Lats",
+   "share": 0.4
+  },
+  {
+   "name": "Forearms",
+   "share": 0.4
+  }
+ ],
+ "ali-neck-routine": [
+  {
+   "name": "Neck",
+   "share": 1
+  },
+  {
+   "name": "Traps",
+   "share": 0.4
+  }
+ ],
+ "ali-oblique-crunch": [
+  {
+   "name": "Obliques",
+   "share": 1
+  },
+  {
+   "name": "Abs",
+   "share": 0.7
+  }
+ ],
+ "ali-one-arm-push-up": [
+  {
+   "name": "Chest",
+   "share": 1
+  },
+  {
+   "name": "Triceps",
+   "share": 0.9
+  },
+  {
+   "name": "Front Delts",
+   "share": 0.7
+  },
+  {
+   "name": "Abs",
+   "share": 0.6
+  },
+  {
+   "name": "Obliques",
+   "share": 0.4
+  }
+ ],
+ "ali-reclined-leg-extension": [
+  {
+   "name": "Quads",
+   "share": 1
+  }
+ ],
+ "ali-seated-band-row": [
+  {
+   "name": "Upper Back",
+   "share": 1
+  },
+  {
+   "name": "Lats",
+   "share": 0.9
+  },
+  {
+   "name": "Rear Delts",
+   "share": 0.6
+  },
+  {
+   "name": "Biceps",
+   "share": 0.6
+  },
+  {
+   "name": "Traps",
+   "share": 0.5
+  },
+  {
+   "name": "Lower Back",
+   "share": 0.4
+  }
+ ],
+ "ali-seated-calf-press": [
+  {
+   "name": "Calves",
+   "share": 1
+  }
+ ],
+ "ali-side-plank-hip-dip": [
+  {
+   "name": "Obliques",
+   "share": 1
+  },
+  {
+   "name": "Abs",
+   "share": 0.8
+  },
+  {
+   "name": "Abductors",
+   "share": 0.6
+  },
+  {
+   "name": "Glutes",
+   "share": 0.4
+  }
+ ],
+ "ali-slant-board-squat": [
+  {
+   "name": "Quads",
+   "share": 1
+  },
+  {
+   "name": "Glutes",
+   "share": 0.6
+  },
+  {
+   "name": "Adductors",
+   "share": 0.4
+  }
+ ],
+ "ali-wall-rotation": [
+  {
+   "name": "Rotator Cuff",
+   "share": 1
+  },
+  {
+   "name": "Side Delts",
+   "share": 0.7
+  }
+ ],
+ "ali-wide-dips": [
+  {
+   "name": "Chest",
+   "share": 1
+  },
+  {
+   "name": "Triceps",
+   "share": 0.7
+  },
+  {
+   "name": "Front Delts",
+   "share": 0.6
+  }
+ ],
+ "ali-wrist-curl-both": [
+  {
+   "name": "Forearms",
+   "share": 1
+  }
+ ],
+ "arnold-press": [
+  {
+   "name": "Front Delts",
+   "share": 1
+  },
+  {
+   "name": "Side Delts",
+   "share": 0.7
+  },
+  {
+   "name": "Triceps",
+   "share": 0.7
+  },
+  {
+   "name": "Traps",
+   "share": 0.3
+  }
+ ],
+ "band-high-face-pull": [
+  {
+   "name": "Rear Delts",
+   "share": 1
+  },
+  {
+   "name": "Upper Back",
+   "share": 0.8
+  },
+  {
+   "name": "Traps",
+   "share": 0.7
+  },
+  {
+   "name": "Biceps",
+   "share": 0.3
+  }
+ ],
+ "band-kneeling-pulldown": [
+  {
+   "name": "Lats",
+   "share": 1
+  },
+  {
+   "name": "Upper Back",
+   "share": 0.7
+  },
+  {
+   "name": "Biceps",
+   "share": 0.6
+  },
+  {
+   "name": "Rear Delts",
+   "share": 0.4
+  },
+  {
+   "name": "Forearms",
+   "share": 0.4
+  },
+  {
+   "name": "Traps",
+   "share": 0.3
+  }
+ ],
+ "band-lateral-raise": [
+  {
+   "name": "Side Delts",
+   "share": 1
+  },
+  {
+   "name": "Front Delts",
+   "share": 0.4
+  },
+  {
+   "name": "Traps",
+   "share": 0.4
+  }
+ ],
+ "band-row": [
+  {
+   "name": "Upper Back",
+   "share": 1
+  },
+  {
+   "name": "Lats",
+   "share": 0.9
+  },
+  {
+   "name": "Rear Delts",
+   "share": 0.6
+  },
+  {
+   "name": "Biceps",
+   "share": 0.6
+  },
+  {
+   "name": "Traps",
+   "share": 0.5
+  },
+  {
+   "name": "Lower Back",
+   "share": 0.4
+  }
+ ],
+ "barbell-hip-thrust": [
+  {
+   "name": "Glutes",
+   "share": 1
+  },
+  {
+   "name": "Hamstrings",
+   "share": 0.7
+  },
+  {
+   "name": "Quads",
+   "share": 0.3
+  },
+  {
+   "name": "Abs",
+   "share": 0.3
+  }
+ ],
+ "barbell-shrug": [
+  {
+   "name": "Traps",
+   "share": 1
+  },
+  {
+   "name": "Upper Back",
+   "share": 0.4
+  },
+  {
+   "name": "Forearms",
+   "share": 0.3
+  }
+ ],
+ "bench-dragon-flag": [
+  {
+   "name": "Abs",
+   "share": 1
+  },
+  {
+   "name": "Lats",
+   "share": 0.4
+  },
+  {
+   "name": "Hip Flexors",
+   "share": 0.4
+  }
+ ],
+ "bicycle-crunches": [
+  {
+   "name": "Abs",
+   "share": 1
+  },
+  {
+   "name": "Obliques",
+   "share": 0.9
+  },
+  {
+   "name": "Hip Flexors",
+   "share": 0.5
+  }
+ ],
+ "cable-30-degree-shrug": [
+  {
+   "name": "Traps",
+   "share": 1
+  },
+  {
+   "name": "Upper Back",
+   "share": 0.7
+  },
+  {
+   "name": "Rear Delts",
+   "share": 0.4
+  }
+ ],
+ "cable-bar-curl": [
+  {
+   "name": "Biceps",
+   "share": 1
+  },
+  {
+   "name": "Forearms",
+   "share": 0.5
+  }
+ ],
+ "cable-bar-pushdown": [
+  {
+   "name": "Triceps",
+   "share": 1
+  },
+  {
+   "name": "Forearms",
+   "share": 0.25
+  }
+ ],
+ "cable-chest-press": [
+  {
+   "name": "Chest",
+   "share": 1
+  },
+  {
+   "name": "Front Delts",
+   "share": 0.6
+  },
+  {
+   "name": "Triceps",
+   "share": 0.6
+  }
+ ],
+ "cable-high-to-low-fly": [
+  {
+   "name": "Chest",
+   "share": 1
+  },
+  {
+   "name": "Front Delts",
+   "share": 0.4
+  }
+ ],
+ "cable-low-single-arm-lateral-raise": [
+  {
+   "name": "Side Delts",
+   "share": 1
+  },
+  {
+   "name": "Front Delts",
+   "share": 0.4
+  },
+  {
+   "name": "Traps",
+   "share": 0.4
+  }
+ ],
+ "cable-rope-face-pulls": [
+  {
+   "name": "Rear Delts",
+   "share": 1
+  },
+  {
+   "name": "Upper Back",
+   "share": 0.8
+  },
+  {
+   "name": "Traps",
+   "share": 0.7
+  },
+  {
+   "name": "Biceps",
+   "share": 0.3
+  }
+ ],
+ "cable-rope-overhead-tricep-extension": [
+  {
+   "name": "Triceps",
+   "share": 1
+  }
+ ],
+ "cable-row-bar-standing-row": [
+  {
+   "name": "Upper Back",
+   "share": 1
+  },
+  {
+   "name": "Lats",
+   "share": 0.9
+  },
+  {
+   "name": "Rear Delts",
+   "share": 0.6
+  },
+  {
+   "name": "Biceps",
+   "share": 0.6
+  },
+  {
+   "name": "Traps",
+   "share": 0.5
+  },
+  {
+   "name": "Lower Back",
+   "share": 0.4
+  }
+ ],
+ "cable-upright-row": [
+  {
+   "name": "Side Delts",
+   "share": 1
+  },
+  {
+   "name": "Traps",
+   "share": 0.9
+  },
+  {
+   "name": "Front Delts",
+   "share": 0.5
+  },
+  {
+   "name": "Biceps",
+   "share": 0.3
+  }
+ ],
+ "captains-chair-knee-raise": [
+  {
+   "name": "Abs",
+   "share": 1
+  },
+  {
+   "name": "Hip Flexors",
+   "share": 0.8
+  }
+ ],
+ "chest-supported-dumbbell-row": [
+  {
+   "name": "Upper Back",
+   "share": 1
+  },
+  {
+   "name": "Lats",
+   "share": 0.9
+  },
+  {
+   "name": "Rear Delts",
+   "share": 0.6
+  },
+  {
+   "name": "Biceps",
+   "share": 0.6
+  },
+  {
+   "name": "Traps",
+   "share": 0.5
+  },
+  {
+   "name": "Lower Back",
+   "share": 0.4
+  }
+ ],
+ "decline-push-up": [
+  {
+   "name": "Chest",
+   "share": 0.9
+  },
+  {
+   "name": "Front Delts",
+   "share": 0.9
+  },
+  {
+   "name": "Triceps",
+   "share": 0.7
+  },
+  {
+   "name": "Abs",
+   "share": 0.5
+  }
+ ],
+ "dumbbell-alternating-forward-lunge": [
+  {
+   "name": "Quads",
+   "share": 1
+  },
+  {
+   "name": "Glutes",
+   "share": 0.9
+  },
+  {
+   "name": "Hamstrings",
+   "share": 0.45
+  },
+  {
+   "name": "Adductors",
+   "share": 0.4
+  },
+  {
+   "name": "Calves",
+   "share": 0.3
+  },
+  {
+   "name": "Forearms",
+   "share": 0.3
+  }
+ ],
+ "dumbbell-bench-press": [
+  {
+   "name": "Chest",
+   "share": 1
+  },
+  {
+   "name": "Front Delts",
+   "share": 0.6
+  },
+  {
+   "name": "Triceps",
+   "share": 0.6
+  }
+ ],
+ "dumbbell-curl": [
+  {
+   "name": "Biceps",
+   "share": 1
+  },
+  {
+   "name": "Forearms",
+   "share": 0.5
+  }
+ ],
+ "dumbbell-hammer-curl": [
+  {
+   "name": "Biceps",
+   "share": 0.9
+  },
+  {
+   "name": "Forearms",
+   "share": 0.8
+  }
+ ],
+ "dumbbell-incline-bench-press": [
+  {
+   "name": "Chest",
+   "share": 0.9
+  },
+  {
+   "name": "Front Delts",
+   "share": 0.8
+  },
+  {
+   "name": "Triceps",
+   "share": 0.6
+  }
+ ],
+ "dumbbell-incline-curl": [
+  {
+   "name": "Biceps",
+   "share": 1
+  },
+  {
+   "name": "Forearms",
+   "share": 0.5
+  }
+ ],
+ "dumbbell-lateral-raise": [
+  {
+   "name": "Side Delts",
+   "share": 1
+  },
+  {
+   "name": "Front Delts",
+   "share": 0.4
+  },
+  {
+   "name": "Traps",
+   "share": 0.4
+  }
+ ],
+ "dumbbell-rear-delt-fly": [
+  {
+   "name": "Rear Delts",
+   "share": 1
+  },
+  {
+   "name": "Upper Back",
+   "share": 0.7
+  },
+  {
+   "name": "Traps",
+   "share": 0.4
+  },
+  {
+   "name": "Side Delts",
+   "share": 0.4
+  }
+ ],
+ "dumbbell-row-bilateral": [
+  {
+   "name": "Upper Back",
+   "share": 1
+  },
+  {
+   "name": "Lats",
+   "share": 0.9
+  },
+  {
+   "name": "Rear Delts",
+   "share": 0.6
+  },
+  {
+   "name": "Biceps",
+   "share": 0.6
+  },
+  {
+   "name": "Traps",
+   "share": 0.5
+  },
+  {
+   "name": "Lower Back",
+   "share": 0.4
+  }
+ ],
+ "dumbbell-seated-lateral-raises": [
+  {
+   "name": "Side Delts",
+   "share": 1
+  },
+  {
+   "name": "Front Delts",
+   "share": 0.4
+  },
+  {
+   "name": "Traps",
+   "share": 0.4
+  }
+ ],
+ "dumbbell-seated-overhead-tricep-extension": [
+  {
+   "name": "Triceps",
+   "share": 1
+  }
+ ],
+ "dumbbell-shrug": [
+  {
+   "name": "Traps",
+   "share": 1
+  },
+  {
+   "name": "Upper Back",
+   "share": 0.4
+  },
+  {
+   "name": "Forearms",
+   "share": 0.3
+  }
+ ],
+ "dumbbell-single-arm-row": [
+  {
+   "name": "Upper Back",
+   "share": 1
+  },
+  {
+   "name": "Lats",
+   "share": 0.9
+  },
+  {
+   "name": "Rear Delts",
+   "share": 0.6
+  },
+  {
+   "name": "Biceps",
+   "share": 0.6
+  },
+  {
+   "name": "Traps",
+   "share": 0.5
+  },
+  {
+   "name": "Lower Back",
+   "share": 0.4
+  }
+ ],
+ "dumbbell-wrist-curl": [
+  {
+   "name": "Forearms",
+   "share": 1
+  }
+ ],
+ "dumbbell-wrist-extension": [
+  {
+   "name": "Forearms",
+   "share": 1
+  }
+ ],
+ "eccentric-nordic-assisted": [
+  {
+   "name": "Hamstrings",
+   "share": 1
+  },
+  {
+   "name": "Glutes",
+   "share": 0.4
+  },
+  {
+   "name": "Calves",
+   "share": 0.3
+  },
+  {
+   "name": "Lower Back",
+   "share": 0.3
+  }
+ ],
+ "glute-kickback-machine": [
+  {
+   "name": "Glutes",
+   "share": 1
+  },
+  {
+   "name": "Hamstrings",
+   "share": 0.6
+  }
+ ],
+ "good-mornings": [
+  {
+   "name": "Hamstrings",
+   "share": 1
+  },
+  {
+   "name": "Glutes",
+   "share": 0.8
+  },
+  {
+   "name": "Lower Back",
+   "share": 0.8
+  },
+  {
+   "name": "Upper Back",
+   "share": 0.3
+  }
+ ],
+ "hammer-strength-iso-lateral-row": [
+  {
+   "name": "Upper Back",
+   "share": 1
+  },
+  {
+   "name": "Lats",
+   "share": 0.9
+  },
+  {
+   "name": "Rear Delts",
+   "share": 0.6
+  },
+  {
+   "name": "Biceps",
+   "share": 0.6
+  },
+  {
+   "name": "Traps",
+   "share": 0.5
+  },
+  {
+   "name": "Lower Back",
+   "share": 0.4
+  }
+ ],
+ "hanging-leg-raise": [
+  {
+   "name": "Abs",
+   "share": 1
+  },
+  {
+   "name": "Hip Flexors",
+   "share": 0.9
+  },
+  {
+   "name": "Forearms",
+   "share": 0.3
+  }
+ ],
+ "inverted-row": [
+  {
+   "name": "Upper Back",
+   "share": 1
+  },
+  {
+   "name": "Lats",
+   "share": 0.8
+  },
+  {
+   "name": "Rear Delts",
+   "share": 0.7
+  },
+  {
+   "name": "Biceps",
+   "share": 0.6
+  },
+  {
+   "name": "Abs",
+   "share": 0.4
+  }
+ ],
+ "landmine-t-bar-rows": [
+  {
+   "name": "Upper Back",
+   "share": 1
+  },
+  {
+   "name": "Lats",
+   "share": 0.9
+  },
+  {
+   "name": "Rear Delts",
+   "share": 0.6
+  },
+  {
+   "name": "Biceps",
+   "share": 0.6
+  },
+  {
+   "name": "Traps",
+   "share": 0.5
+  },
+  {
+   "name": "Lower Back",
+   "share": 0.4
+  }
+ ],
+ "lat-pulldown": [
+  {
+   "name": "Lats",
+   "share": 1
+  },
+  {
+   "name": "Upper Back",
+   "share": 0.7
+  },
+  {
+   "name": "Biceps",
+   "share": 0.6
+  },
+  {
+   "name": "Rear Delts",
+   "share": 0.4
+  },
+  {
+   "name": "Forearms",
+   "share": 0.4
+  },
+  {
+   "name": "Traps",
+   "share": 0.3
+  }
+ ],
+ "lying-leg-curl": [
+  {
+   "name": "Hamstrings",
+   "share": 1
+  },
+  {
+   "name": "Calves",
+   "share": 0.35
+  },
+  {
+   "name": "Glutes",
+   "share": 0.3
+  }
+ ],
+ "lying-straight-leg-raise": [
+  {
+   "name": "Abs",
+   "share": 1
+  },
+  {
+   "name": "Hip Flexors",
+   "share": 0.8
+  }
+ ],
+ "machine-45-degree-back-extension": [
+  {
+   "name": "Lower Back",
+   "share": 1
+  },
+  {
+   "name": "Glutes",
+   "share": 0.9
+  },
+  {
+   "name": "Hamstrings",
+   "share": 0.8
+  }
+ ],
+ "machine-assisted-pull-up": [
+  {
+   "name": "Lats",
+   "share": 1
+  },
+  {
+   "name": "Upper Back",
+   "share": 0.8
+  },
+  {
+   "name": "Biceps",
+   "share": 0.7
+  },
+  {
+   "name": "Rear Delts",
+   "share": 0.4
+  },
+  {
+   "name": "Forearms",
+   "share": 0.5
+  },
+  {
+   "name": "Traps",
+   "share": 0.3
+  }
+ ],
+ "machine-chest-press": [
+  {
+   "name": "Chest",
+   "share": 1
+  },
+  {
+   "name": "Front Delts",
+   "share": 0.6
+  },
+  {
+   "name": "Triceps",
+   "share": 0.6
+  }
+ ],
+ "machine-crunch": [
+  {
+   "name": "Abs",
+   "share": 1
+  },
+  {
+   "name": "Obliques",
+   "share": 0.3
+  }
+ ],
+ "machine-hack-squat": [
+  {
+   "name": "Quads",
+   "share": 1
+  },
+  {
+   "name": "Glutes",
+   "share": 0.75
+  },
+  {
+   "name": "Adductors",
+   "share": 0.35
+  }
+ ],
+ "machine-hip-thrust": [
+  {
+   "name": "Glutes",
+   "share": 1
+  },
+  {
+   "name": "Hamstrings",
+   "share": 0.7
+  },
+  {
+   "name": "Quads",
+   "share": 0.3
+  },
+  {
+   "name": "Abs",
+   "share": 0.3
+  }
+ ],
+ "machine-horizontal-leg-press": [
+  {
+   "name": "Quads",
+   "share": 1
+  },
+  {
+   "name": "Glutes",
+   "share": 0.75
+  },
+  {
+   "name": "Adductors",
+   "share": 0.4
+  },
+  {
+   "name": "Hamstrings",
+   "share": 0.3
+  }
+ ],
+ "machine-lateral-raise": [
+  {
+   "name": "Side Delts",
+   "share": 1
+  },
+  {
+   "name": "Front Delts",
+   "share": 0.3
+  },
+  {
+   "name": "Traps",
+   "share": 0.4
+  }
+ ],
+ "machine-leg-extension": [
+  {
+   "name": "Quads",
+   "share": 1
+  }
+ ],
+ "machine-leg-press": [
+  {
+   "name": "Quads",
+   "share": 1
+  },
+  {
+   "name": "Glutes",
+   "share": 0.8
+  },
+  {
+   "name": "Adductors",
+   "share": 0.4
+  },
+  {
+   "name": "Hamstrings",
+   "share": 0.35
+  }
+ ],
+ "machine-neutral-row": [
+  {
+   "name": "Upper Back",
+   "share": 1
+  },
+  {
+   "name": "Lats",
+   "share": 0.9
+  },
+  {
+   "name": "Rear Delts",
+   "share": 0.6
+  },
+  {
+   "name": "Biceps",
+   "share": 0.6
+  },
+  {
+   "name": "Traps",
+   "share": 0.5
+  },
+  {
+   "name": "Lower Back",
+   "share": 0.4
+  }
+ ],
+ "machine-pec-fly": [
+  {
+   "name": "Chest",
+   "share": 1
+  },
+  {
+   "name": "Front Delts",
+   "share": 0.5
+  }
+ ],
+ "machine-plate-loaded-front-military-press": [
+  {
+   "name": "Front Delts",
+   "share": 1
+  },
+  {
+   "name": "Side Delts",
+   "share": 0.7
+  },
+  {
+   "name": "Triceps",
+   "share": 0.7
+  },
+  {
+   "name": "Traps",
+   "share": 0.3
+  }
+ ],
+ "machine-preacher-curl": [
+  {
+   "name": "Biceps",
+   "share": 1
+  },
+  {
+   "name": "Forearms",
+   "share": 0.5
+  }
+ ],
+ "machine-pulldown": [
+  {
+   "name": "Lats",
+   "share": 1
+  },
+  {
+   "name": "Upper Back",
+   "share": 0.7
+  },
+  {
+   "name": "Biceps",
+   "share": 0.6
+  },
+  {
+   "name": "Rear Delts",
+   "share": 0.4
+  },
+  {
+   "name": "Forearms",
+   "share": 0.4
+  },
+  {
+   "name": "Traps",
+   "share": 0.3
+  }
+ ],
+ "machine-seated-cable-row": [
+  {
+   "name": "Upper Back",
+   "share": 1
+  },
+  {
+   "name": "Lats",
+   "share": 0.9
+  },
+  {
+   "name": "Rear Delts",
+   "share": 0.6
+  },
+  {
+   "name": "Biceps",
+   "share": 0.6
+  },
+  {
+   "name": "Traps",
+   "share": 0.5
+  },
+  {
+   "name": "Lower Back",
+   "share": 0.4
+  }
+ ],
+ "machine-seated-calf-raise": [
+  {
+   "name": "Calves",
+   "share": 1
+  }
+ ],
+ "machine-tricep-extension": [
+  {
+   "name": "Triceps",
+   "share": 1
+  }
+ ],
+ "parallel-bar-dips": [
+  {
+   "name": "Chest",
+   "share": 1
+  },
+  {
+   "name": "Triceps",
+   "share": 0.9
+  },
+  {
+   "name": "Front Delts",
+   "share": 0.6
+  }
+ ],
+ "pistol-squat": [
+  {
+   "name": "Quads",
+   "share": 1
+  },
+  {
+   "name": "Glutes",
+   "share": 0.9
+  },
+  {
+   "name": "Adductors",
+   "share": 0.4
+  },
+  {
+   "name": "Hip Flexors",
+   "share": 0.4
+  }
+ ],
+ "pull-ups": [
+  {
+   "name": "Lats",
+   "share": 1
+  },
+  {
+   "name": "Upper Back",
+   "share": 0.8
+  },
+  {
+   "name": "Biceps",
+   "share": 0.7
+  },
+  {
+   "name": "Rear Delts",
+   "share": 0.4
+  },
+  {
+   "name": "Forearms",
+   "share": 0.5
+  },
+  {
+   "name": "Traps",
+   "share": 0.3
+  }
+ ],
+ "push-up": [
+  {
+   "name": "Chest",
+   "share": 1
+  },
+  {
+   "name": "Triceps",
+   "share": 0.8
+  },
+  {
+   "name": "Front Delts",
+   "share": 0.7
+  },
+  {
+   "name": "Abs",
+   "share": 0.4
+  }
+ ],
+ "reverse-pec-deck": [
+  {
+   "name": "Rear Delts",
+   "share": 1
+  },
+  {
+   "name": "Upper Back",
+   "share": 0.7
+  },
+  {
+   "name": "Traps",
+   "share": 0.4
+  }
+ ],
+ "seated-calf-raise": [
+  {
+   "name": "Calves",
+   "share": 1
+  }
+ ],
+ "seated-leg-curl": [
+  {
+   "name": "Hamstrings",
+   "share": 1
+  },
+  {
+   "name": "Calves",
+   "share": 0.3
+  }
+ ],
+ "selectorized-overhead-press-machine": [
+  {
+   "name": "Front Delts",
+   "share": 1
+  },
+  {
+   "name": "Side Delts",
+   "share": 0.7
+  },
+  {
+   "name": "Triceps",
+   "share": 0.7
+  },
+  {
+   "name": "Traps",
+   "share": 0.3
+  }
+ ],
+ "single-arm-dumbbell-overhead-press": [
+  {
+   "name": "Front Delts",
+   "share": 1
+  },
+  {
+   "name": "Side Delts",
+   "share": 0.7
+  },
+  {
+   "name": "Triceps",
+   "share": 0.7
+  },
+  {
+   "name": "Traps",
+   "share": 0.3
+  },
+  {
+   "name": "Obliques",
+   "share": 0.3
+  }
+ ],
+ "single-arm-tricep-extension": [
+  {
+   "name": "Triceps",
+   "share": 1
+  }
+ ],
+ "smith-machine-calf-raise": [
+  {
+   "name": "Calves",
+   "share": 1
+  }
+ ],
+ "smith-machine-standing-shrugs": [
+  {
+   "name": "Traps",
+   "share": 1
+  },
+  {
+   "name": "Upper Back",
+   "share": 0.4
+  },
+  {
+   "name": "Forearms",
+   "share": 0.3
+  }
+ ],
+ "standing-calf-raise-machine": [
+  {
+   "name": "Calves",
+   "share": 1
+  }
+ ],
+ "standing-high-to-low-cable-chop": [
+  {
+   "name": "Obliques",
+   "share": 1
+  },
+  {
+   "name": "Abs",
+   "share": 0.9
+  },
+  {
+   "name": "Front Delts",
+   "share": 0.4
+  },
+  {
+   "name": "Lats",
+   "share": 0.3
+  }
+ ],
+ "supermans": [
+  {
+   "name": "Lower Back",
+   "share": 1
+  },
+  {
+   "name": "Glutes",
+   "share": 0.8
+  },
+  {
+   "name": "Upper Back",
+   "share": 0.5
+  },
+  {
+   "name": "Hamstrings",
+   "share": 0.4
+  },
+  {
+   "name": "Rear Delts",
+   "share": 0.4
+  }
+ ],
+ "tibialis-raise": [
+  {
+   "name": "Tibialis",
+   "share": 1
+  }
+ ],
+ "treadmill-run": [
+  {
+   "name": "Quads",
+   "share": 1
+  },
+  {
+   "name": "Hamstrings",
+   "share": 0.9
+  },
+  {
+   "name": "Glutes",
+   "share": 0.8
+  },
+  {
+   "name": "Calves",
+   "share": 0.9
+  },
+  {
+   "name": "Hip Flexors",
+   "share": 0.5
+  }
+ ]
+}

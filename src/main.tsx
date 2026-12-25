@@ -16,6 +16,8 @@ async function boot() {
     </StrictMode>,
   );
   startSync();
+  // The old animated guides were kept here; the 3D ones use the `moves` cache.
+  if ('caches' in window) void caches.delete('guides').catch(() => {});
   if ('serviceWorker' in navigator && import.meta.env.PROD) {
     // Relative URL keeps the worker scoped to this private link.
     void navigator.serviceWorker.register('./sw.js', { scope: './' }).then((reg) => {

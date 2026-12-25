@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CATEGORIES, formatSet, formatWeight, trimNum, type BodyPart } from '../shared/model';
+import { CATEGORIES, formatSet, formatWeight, trimNum } from '../shared/model';
 import { put, remove, useStore } from '../store';
 import { PastWorkoutEditor } from './PastWorkoutEditor';
 import { Dialog, Sheet, fmtDate } from './common';
@@ -7,8 +7,8 @@ import { atGym, gymFor } from '../shared/gyms';
 import { useCurrentGym } from './Gyms';
 import { ExerciseForm } from './ExerciseForm';
 import { IconX } from './icons';
-import { diagramMuscles, guideFor } from '../shared/guides';
-import { PATTERNS } from './figure/patterns';
+import { guideFor, moveMuscles } from '../shared/guides';
+import { MovePlayer } from './MovePlayer';
 import { useDerived } from './useDerived';
 
 
@@ -82,13 +82,10 @@ export function ExerciseDetail({ id, gym: at, onClose }: { id: string; gym?: str
         {tab === 'guide' &&
           (guide ? (
             <div className="guide">
-              {PATTERNS[guide.pattern] && (
-                <div className="figure-card">
-                  {/* pre-rendered looping animation, see src/ui/figure3d/render */}
-                  <img className="guide-anim" src={`guides/${guide.pattern}.webp`} alt={`${ex.name} demonstration`} />
-                  <Legend parts={diagramMuscles(guide.pattern)} />
-                </div>
-              )}
+              <div className="figure-card">
+                <MovePlayer move={guide.move} label={ex.name} />
+                <Legend move={guide.move} />
+              </div>
               <p className="lead">{guide.lead}</p>
               <div className="attn">Pay attention to:</div>
               <ul>
@@ -206,19 +203,32 @@ export function ExerciseDetail({ id, gym: at, onClose }: { id: string; gym?: str
   );
 }
 
-function Legend({ parts }: { parts: BodyPart[] }) {
-  if (parts.length === 0) return null;
+function Legend({ move }: { move: string }) {
+  const muscles = moveMuscles(move);
+  const main = muscles.filter((m) => m.share >= 0.8);
+  const helpers = muscles.filter((m) => m.share < 0.8);
+  const names = (list: typeof muscles) => list.map((m) => m.name).join(', ');
   return (
     <div className="small legend">
       <span>
-        <span className="key hot" /> {parts[0]}
+        <span className="key hot" /> {names(main)}
       </span>
-      {parts.length > 1 && (
+      {helpers.length > 0 && (
         <span>
-          <span className="key warm" /> {parts.slice(1).join(', ')}
+          <span className="key warm" /> {names(helpers)}
         </span>
       )}
-      <span className="hint">Anatomy: BodyParts3D, Z-Anatomy (CC BY-SA)</span>
+      <span className="hint">
+        3D:{' '}
+        <a href="https://github.com/cihataykas/talktofit-3d-exercises" target="_blank" rel="noreferrer">
+          TalktoFit
+        </a>
+        ,{' '}
+        <a href="https://github.com/devteamdrew/gym3d" target="_blank" rel="noreferrer">
+          gym3d
+        </a>{' '}
+        (MIT)
+      </span>
     </div>
   );
 }
