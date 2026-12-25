@@ -24,8 +24,18 @@ let timer: RestTimer | null = (() => {
 const listeners = new Set<() => void>();
 let watch: ReturnType<typeof setInterval> | undefined;
 
+/** The end-of-rest sound plays three times, so one masked by music still gets noticed. */
+const REPEATS = 3;
+const REPEAT_GAP_MS = 1600;
+let repeats: ReturnType<typeof setTimeout>[] = [];
+function stopRepeats() {
+  repeats.forEach(clearTimeout);
+  repeats = [];
+}
+
 function set(t: RestTimer | null) {
   timer = t;
+  if (t) stopRepeats(); // a new rest silences the last one's alarm
   if (t) localStorage.setItem(KEY, JSON.stringify(t));
   else localStorage.removeItem(KEY);
   for (const l of listeners) l();
@@ -120,23 +130,32 @@ function note(c: AudioContext, dest: AudioNode, at: number, freq: number, partia
 const CHIME: [number, number, number][] = [[1, 1, 2.2], [2.76, 0.25, 0.9], [5.4, 0.08, 0.4]];
 const MARIMBA: [number, number, number][] = [[1, 1, 0.7], [4, 0.35, 0.18], [9.8, 0.08, 0.06]];
 const WOOD: [number, number, number][] = [[1, 1, 0.09], [2.3, 0.5, 0.05], [4.1, 0.2, 0.03]];
-const BELL: [number, number, number][] = [[1, 1, 0.6], [2, 0.4, 0.4], [3, 0.2, 0.25]];
+const BELL: [number, number, number][] = [[1, 1, 1.4], [2, 0.4, 0.8], [3, 0.2, 0.45]];
 
 /**
- * Everything goes through a boost and then a limiter, so the sounds can be loud on a phone
- * speaker without crackling when notes overlap.
+ * Everything goes through a boost, a compressor and then a limiter. Peaks were already at full
+ * scale, so the only way to be heard over music is more energy: the compressor holds each
+ * note's ring up near the peak instead of letting it fade away, which is what makes it loud.
  */
 let master: GainNode | null = null;
 function output(c: AudioContext): GainNode {
   if (!master) {
+    const squash = c.createDynamicsCompressor();
+    squash.threshold.value = -30;
+    squash.knee.value = 6;
+    squash.ratio.value = 8;
+    squash.attack.value = 0.003;
+    squash.release.value = 0.25;
+    const makeup = c.createGain();
+    makeup.gain.value = 2.5;
     const limiter = c.createDynamicsCompressor();
-    limiter.threshold.value = -6;
-    limiter.knee.value = 4;
-    limiter.ratio.value = 12;
-    limiter.attack.value = 0.002;
-    limiter.release.value = 0.15;
+    limiter.threshold.value = -2;
+    limiter.knee.value = 0;
+    limiter.ratio.value = 20;
+    limiter.attack.value = 0.001;
+    limiter.release.value = 0.1;
     master = c.createGain();
-    master.connect(limiter).connect(c.destination);
+    master.connect(squash).connect(makeup).connect(limiter).connect(c.destination);
   }
   return master;
 }
@@ -180,7 +199,16 @@ export function setPlayOnSilent(on: boolean) {
 
 function alertEnd() {
   const { settings } = getState();
-  if (document.visibilityState === 'visible') playTimerSound(settings.timerSound);
+  if (document.visibilityState === 'visible') {
+    playTimerSound(settings.timerSound);
+    stopRepeats();
+    for (let i = 1; i < REPEATS; i++) {
+      repeats.push(setTimeout(() => {
+        // Starting the next rest, or leaving the app, ends the alarm.
+        if (!timer && document.visibilityState === 'visible') playTimerSound(getState().settings.timerSound);
+      }, i * REPEAT_GAP_MS));
+    }
+  }
   if (settings.timerVibrate && 'vibrate' in navigator) navigator.vibrate?.([200, 100, 200]);
 }
 

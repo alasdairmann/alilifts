@@ -433,6 +433,7 @@ function ExerciseBlock({
                   aria-label="Complete all sets"
                   onClick={() => {
                     const all = entry.sets.every((s) => s.done);
+                    if (all && entry.sets.some((s) => s.id === timer?.setId)) skipRest();
                     onChange((e) => ({ ...e, sets: e.sets.map((s, i) => fillFromPrev({ ...s, done: !all, doneAt: !all ? Date.now() : undefined }, prev?.[i])) }));
                   }}
                 >
@@ -488,7 +489,11 @@ function ExerciseBlock({
                         aria-label={`Complete set ${numbers[i]}`}
                         onClick={() => {
                           unlockAudio();
-                          if (s.done) return setSet(s.id, { done: false, doneAt: undefined });
+                          if (s.done) {
+                            // Unticking a set by mistake also cancels the rest it started.
+                            if (timer?.setId === s.id) skipRest();
+                            return setSet(s.id, { done: false, doneAt: undefined });
+                          }
                           setSet(s.id, { ...fillFromPrev(s, prev?.[i]), done: true, doneAt: Date.now() });
                           // In a superset the rest comes after the last exercise of the round.
                           if (mode === 'live' && (!ss || ss.index === ss.count - 1)) {
