@@ -2,8 +2,9 @@ import { DndContext, MeasuringStrategy, MouseSensor, TouchSensor, closestCenter,
 import { SortableContext, arrayMove, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { gymFor } from '../shared/gyms';
 import { columnsFor, formatRest, formatSet, newSet, uid, type EntryExercise, type Exercise, type RepRange, type SetEntry, type SetType, type Template, type Workout } from '../shared/model';
-import { bestOptions, fillFromPrev, pickBest, previousSets, rowRanges, suggestedSets, type BestByRange, type BestOption } from '../shared/stats';
+import { bestByRange, bestOptions, fillFromPrev, pickBest, previousSets, rowRanges, suggestedSets, type BestByRange, type BestOption } from '../shared/stats';
 import { put, useStore } from '../store';
 import { setRestRemaining, skipRest, startRest, unlockAudio, useRestTimer } from '../timer';
 import { Menu, Prompt, RestPicker, useTick, type MenuItem } from './common';
@@ -32,7 +33,7 @@ interface Props<T extends Doc> {
 const TAG_LABEL: Record<SetType, string> = { normal: '', warmup: 'W', drop: 'D', failure: 'F' };
 
 export function Editor<T extends Doc>({ mode, value, onChange, bar, titleExtra, footer, onOpenTimer }: Props<T>) {
-  const { exercises, templates } = useStore();
+  const { exercises, templates, settings } = useStore();
   const derived = useDerived();
   const [picker, setPicker] = useState<null | { replace?: string; supersetWith?: string }>(null);
   const [mergeTarget, setMergeTarget] = useState<string | null>(null);
@@ -55,12 +56,15 @@ export function Editor<T extends Doc>({ mode, value, onChange, bar, titleExtra, 
   const workoutId = mode === 'template' ? undefined : value.id;
   // Live workouts fall back to the template's numbers for sets not done last time.
   const template = mode === 'live' && 'templateId' in value && value.templateId ? templates.get(value.templateId) : undefined;
+  const gymOf = (exerciseId: string) => gymFor(exercises.get(exerciseId)?.category, 'gym' in value ? value.gym : undefined, settings.gymScope);
   const ssInfo = supersetInfo(value.exercises);
 
   function addExercises(ids: string[], superset = false, withId?: string) {
     const added: EntryExercise[] = ids.map((exerciseId) => {
       const ex = exercises.get(exerciseId);
-      const prev = previousSets(derived.history, exerciseId, workoutId);
+      // Live only takes the number of sets and their types, so another gym will do for that.
+      const prev =
+        previousSets(derived.history, exerciseId, workoutId, 0, gymOf(exerciseId)) ?? (mode === 'live' ? previousSets(derived.history, exerciseId, workoutId) : undefined);
       const restSeconds = ex?.restSeconds ?? 120;
       // One set per set done last time, or one empty set. A live workout leaves the numbers
       // empty, because last time's already show greyed out.
@@ -210,6 +214,8 @@ export function Editor<T extends Doc>({ mode, value, onChange, bar, titleExtra, 
             {value.exercises.map((entry) => {
               const ex = exercises.get(entry.exerciseId);
               const ss = ssInfo.get(entry.id);
+              const gym = gymOf(entry.exerciseId);
+              const history = derived.history.get(entry.exerciseId) ?? [];
               return (
                 <ExerciseBlock
                   key={entry.id}
@@ -217,11 +223,11 @@ export function Editor<T extends Doc>({ mode, value, onChange, bar, titleExtra, 
                   ex={ex}
                   mode={mode}
                   collapsed={dragging}
-                  prev={mode === 'live' ? suggestedSets(derived.history, value, entry, template) : previousSets(derived.history, entry.exerciseId, workoutId)}
-                  best={mode === 'live' ? derived.best.get(entry.exerciseId) : undefined}
-                  bestOptions={(range) => bestOptions(derived.history.get(entry.exerciseId) ?? [], ex, range)}
+                  prev={mode === 'live' ? suggestedSets(derived.history, value, entry, template, gym) : previousSets(derived.history, entry.exerciseId, workoutId, 0, gym)}
+                  best={mode !== 'live' ? undefined : gym ? bestByRange(history, ex, gym) : derived.best.get(entry.exerciseId)}
+                  bestOptions={(range) => bestOptions(history, ex, range, gym)}
                   onPickBest={(range, o) => {
-                    if (ex && 'startedAt' in value) void put('exercises', pickBest(derived.history.get(ex.id) ?? [], ex, range, o, value.startedAt));
+                    if (ex && 'startedAt' in value) void put('exercises', pickBest(history, ex, range, o, value.startedAt, gym));
                   }}
                   onChange={(fn) => setEx(entry.id, fn)}
                   onName={() => Date.now() - lastDrag.current > 400 && setDetail(entry.exerciseId)}
@@ -262,7 +268,7 @@ export function Editor<T extends Doc>({ mode, value, onChange, bar, titleExtra, 
           }}
         />
       )}
-      {detail && <ExerciseDetail id={detail} onClose={() => setDetail(null)} />}
+      {detail && <ExerciseDetail id={detail} gym={'gym' in value ? value.gym : undefined} onClose={() => setDetail(null)} />}
       {menu && <Menu title={menu.title} items={menu.items} onClose={() => setMenu(null)} />}
       {prompt && (
         <Prompt

@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { applyValues, compareToTemplate, idleEnd, rebuildTemplate, type FinishPrompt } from '../shared/finish';
 import { templateFromWorkout } from '../shared/importStrong';
+import { gymFor } from '../shared/gyms';
 import { formatDuration, formatRest, type EntryExercise, type Workout } from '../shared/model';
 import { derive, fillFromPrev, suggestedSets } from '../shared/stats';
 import { getState, live, put, remove, useStore } from '../store';
 import { adjustRest, keepAwake, skipRest, startRest, useRestTimer } from '../timer';
 import { Dialog, RestPicker, Sheet, fmtDate, fmtMinutes, useTick, type DialogAction } from './common';
 import { Editor } from './Editor';
+import { GymTags, chooseGym } from './Gyms';
 import { attachSwipeDown } from './swipeDown';
 import { IconCal, IconClock, IconDown, IconTimer } from './icons';
 
@@ -255,7 +257,7 @@ export function LiveWorkout({ w, onMinimise, onFinished }: { w: Workout; onMinim
     const { history } = derive([...workouts.values()], exercises);
     const template = w.templateId ? templates.get(w.templateId) : undefined;
     const filled = (e: EntryExercise) => {
-      const suggested = suggestedSets(history, w, e, template);
+      const suggested = suggestedSets(history, w, e, template, gymFor(exercises.get(e.exerciseId)?.category, w.gym, settings.gymScope));
       return e.sets.map((s, i) => (s.done ? s : fillFromPrev(s, suggested[i])));
     };
     const doneOnly = (complete: boolean): Workout => ({
@@ -314,6 +316,13 @@ export function LiveWorkout({ w, onMinimise, onFinished }: { w: Workout; onMinim
         }
         titleExtra={
           <>
+            <GymTags
+              value={w.gym}
+              onChange={(gym) => {
+                void put('workouts', { ...w, gym });
+                void chooseGym(gym);
+              }}
+            />
             <div className="meta-line">
               <IconCal /> {fmtDate(w.startedAt)}
             </div>

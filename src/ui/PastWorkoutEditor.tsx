@@ -3,6 +3,7 @@ import type { Workout } from '../shared/model';
 import { put, remove } from '../store';
 import { Dialog, Sheet, fmtDateTime, fmtMinutes } from './common';
 import { Editor } from './Editor';
+import { GymTags } from './Gyms';
 import { IconCal, IconClock, IconX } from './icons';
 
 export function PastWorkoutEditor({ initial, onClose }: { initial: Workout; onClose: () => void }) {
@@ -37,6 +38,13 @@ export function PastWorkoutEditor({ initial, onClose }: { initial: Workout; onCl
         }
         titleExtra={
           <>
+            <GymTags
+              value={draft.gym}
+              onChange={(gym) => {
+                setDraft({ ...draft, gym });
+                setDirty(true);
+              }}
+            />
             <div className="meta-line">
               <IconCal /> {fmtDateTime(draft.startedAt)}
             </div>

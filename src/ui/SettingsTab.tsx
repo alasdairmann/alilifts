@@ -4,6 +4,7 @@ import type { Exercise, Template, Workout } from '../shared/model';
 import { putMany, saveSettings, snapshot, useStore } from '../store';
 import { syncNow } from '../sync';
 import { Dialog, REST_OPTIONS, relativeDay, useTick } from './common';
+import { GymSettings } from './Gyms';
 import { ImportReview } from './ImportReview';
 
 function download(name: string, text: string) {
@@ -137,6 +138,8 @@ export function SettingsTab() {
           <input type="checkbox" className="switch" checked={settings.finishPrompt} onChange={(e) => void saveSettings({ finishPrompt: e.target.checked })} />
         </label>
       </div>
+
+      <GymSettings />
 
       <h2>Sync</h2>
       <div className="list">

@@ -18,6 +18,7 @@ export function HistoryCard({ w, onClick, onMenu }: { w: Workout; onClick?: () =
         <div className="title">{w.name}</div>
         <div className="muted small" style={{ marginTop: 2 }}>
           {fmtDateTime(w.startedAt)}
+          {w.gym && ` · ${w.gym}`}
         </div>
         <div className="stats">
           <span className="row" style={{ gap: 4 }}>

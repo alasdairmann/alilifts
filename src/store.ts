@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import type { GymScope } from './shared/gyms';
 import type { TimerSoundId } from './timer';
 import { db, type OutboxEntry } from './db';
 import {
@@ -21,6 +22,12 @@ export interface Settings {
   timerVolume: number;
   timerVibrate: boolean;
   finishPrompt: boolean;
+  /** Gym new workouts start with. */
+  gym: string | null;
+  /** Gyms added on this phone, so one shows before its first workout. */
+  gyms: string[];
+  /** Which exercises keep separate numbers per gym. */
+  gymScope: GymScope;
 }
 
 /** Older versions stored timerSound as on/off. */
@@ -37,6 +44,9 @@ export const DEFAULT_SETTINGS: Settings = {
   timerVolume: 1,
   timerVibrate: true,
   finishPrompt: true,
+  gym: null,
+  gyms: [],
+  gymScope: 'machines',
 };
 
 export interface SyncStatus {

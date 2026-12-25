@@ -89,6 +89,8 @@ export interface Exercise extends SyncFields {
   recordsFrom?: number;
   /** Best sets chosen by hand in the live workout, per rep range. */
   bestPicks?: Partial<Record<RepRange, BestPick>>;
+  /** The same, for bests that only count one gym. */
+  gymPicks?: Record<string, Partial<Record<RepRange, BestPick>>>;
 }
 
 export interface SetEntry {
@@ -129,6 +131,8 @@ export interface Workout extends SyncFields {
   durationMinutes?: number | null;
   note?: string;
   templateId?: string;
+  /** Name of the gym it was done at. */
+  gym?: string;
   imported?: boolean;
   exercises: EntryExercise[];
 }
