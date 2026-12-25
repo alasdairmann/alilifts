@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { applyValues, compareToTemplate, idleEnd, rebuildTemplate, type FinishPrompt } from '../shared/finish';
 import { templateFromWorkout } from '../shared/importStrong';
-import { formatDuration, formatRest, type Workout } from '../shared/model';
+import { gymFor } from '../shared/gyms';
+import { formatDuration, formatRest, type EntryExercise, type Workout } from '../shared/model';
+import { derive, fillFromPrev, suggestedSets } from '../shared/stats';
 import { getState, live, put, remove, useStore } from '../store';
 import { adjustRest, keepAwake, skipRest, startRest, useRestTimer } from '../timer';
 import { Dialog, RestPicker, Sheet, fmtDate, fmtMinutes, useTick, type DialogAction } from './common';
 import { Editor } from './Editor';
+import { GymTags } from './Gyms';
 import { attachSwipeDown } from './swipeDown';
 import { IconCal, IconClock, IconDown, IconTimer } from './icons';
 
@@ -98,7 +101,7 @@ function TimerSheet({ onClose }: { onClose: () => void }) {
 const AUTO_FINISH_AFTER = 2 * 60 * 60_000;
 
 export function LiveWorkout({ w, onMinimise, onFinished }: { w: Workout; onMinimise: () => void; onFinished: (w: Workout) => void }) {
-  const { templates, settings } = useStore();
+  const { templates, exercises, workouts, settings } = useStore();
   const [timerOpen, setTimerOpen] = useState(false);
   const [dlg, setDlg] = useState<null | { title: string; text?: string; actions: DialogAction[] }>(null);
   // When the workout really ended, if Finish came long after the last activity.
@@ -250,13 +253,20 @@ export function LiveWorkout({ w, onMinimise, onFinished }: { w: Workout; onMinim
 
   const finishSets = () => {
     const unfinished = w.exercises.reduce((n, e) => n + e.sets.filter((s) => !s.done).length, 0);
+    // Completing an unticked set takes its greyed out numbers, exactly as ticking it would.
+    const { history } = derive([...workouts.values()], exercises);
+    const template = w.templateId ? templates.get(w.templateId) : undefined;
+    const filled = (e: EntryExercise) => {
+      const suggested = suggestedSets(history, w, e, template, gymFor(exercises.get(e.exerciseId)?.category, w.gym, settings.gymScope));
+      return e.sets.map((s, i) => (s.done ? s : fillFromPrev(s, suggested[i])));
+    };
     const doneOnly = (complete: boolean): Workout => ({
       ...w,
       exercises: w.exercises
         .map((e) => ({
           ...e,
           sets: complete
-            ? e.sets.filter((s) => s.done || s.weight != null || s.reps != null || s.seconds != null || s.distance != null).map((s) => (s.done ? s : { ...s, done: true, doneAt: endAt.current ?? Date.now() }))
+            ? filled(e).filter((s) => s.done || s.weight != null || s.reps != null || s.seconds != null || s.distance != null).map((s) => (s.done ? s : { ...s, done: true, doneAt: endAt.current ?? Date.now() }))
             : e.sets.filter((s) => s.done),
         }))
         .filter((e) => e.sets.length),
@@ -306,6 +316,10 @@ export function LiveWorkout({ w, onMinimise, onFinished }: { w: Workout; onMinim
         }
         titleExtra={
           <>
+            <GymTags
+              value={w.gym}
+              onChange={(gym) => void put('workouts', { ...w, gym })}
+            />
             <div className="meta-line">
               <IconCal /> {fmtDate(w.startedAt)}
             </div>

@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { lastGym, tagPastGyms, type GymScope } from './shared/gyms';
 import type { TimerSoundId } from './timer';
 import { db, type OutboxEntry } from './db';
 import {
@@ -21,6 +22,12 @@ export interface Settings {
   timerVolume: number;
   timerVibrate: boolean;
   finishPrompt: boolean;
+  /** Gym picked for the next workout, null for none. Unset, it is the last workout's gym. */
+  gym?: string | null;
+  /** Gyms added on this phone, so one shows before its first workout. */
+  gyms: string[];
+  /** Which exercises keep separate numbers per gym. */
+  gymScope: GymScope;
 }
 
 /** Older versions stored timerSound as on/off. */
@@ -37,6 +44,8 @@ export const DEFAULT_SETTINGS: Settings = {
   timerVolume: 1,
   timerVibrate: true,
   finishPrompt: true,
+  gyms: [],
+  gymScope: 'machines',
 };
 
 export interface SyncStatus {
@@ -102,6 +111,16 @@ export async function loadStore() {
     settings: normalizeSettings({ ...DEFAULT_SETTINGS, ...((settings as Partial<Settings>) ?? {}) }),
     sync: { ...state.sync, pending: outbox, lastSync: (lastSync as number) ?? null },
   });
+}
+
+/** Fill in the gyms of workouts from before tags existed, once per device. */
+export async function tagPastOnce() {
+  const d = await db();
+  if (await d.get('meta', 'pastGymsTagged')) return;
+  const tagged = tagPastGyms(state.workouts.values());
+  if (!tagged.length) return;
+  await putMany('workouts', tagged);
+  await d.put('meta', true, 'pastGymsTagged');
 }
 
 // ---------- writes ----------
@@ -213,6 +232,11 @@ export const live = <T extends { deleted?: boolean }>(m: Map<string, T>) => [...
 
 export function activeWorkout(s: State): Workout | undefined {
   return live(s.workouts).find((w) => w.endedAt == null);
+}
+
+/** The gym the next workout starts with. */
+export function nextGym(s: State): string | undefined {
+  return s.settings.gym === undefined ? lastGym(s.workouts.values()) : (s.settings.gym ?? undefined);
 }
 
 /** Everything for the backup file. Tombstones included so a restore keeps deletions. */
