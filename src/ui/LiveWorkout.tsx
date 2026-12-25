@@ -8,7 +8,7 @@ import { getState, live, put, remove, useStore } from '../store';
 import { adjustRest, keepAwake, skipRest, startRest, useRestTimer } from '../timer';
 import { Dialog, RestPicker, Sheet, fmtDate, fmtMinutes, useTick, type DialogAction } from './common';
 import { Editor } from './Editor';
-import { GymTags, chooseGym } from './Gyms';
+import { GymTags } from './Gyms';
 import { attachSwipeDown } from './swipeDown';
 import { IconCal, IconClock, IconDown, IconTimer } from './icons';
 
@@ -318,10 +318,7 @@ export function LiveWorkout({ w, onMinimise, onFinished }: { w: Workout; onMinim
           <>
             <GymTags
               value={w.gym}
-              onChange={(gym) => {
-                void put('workouts', { ...w, gym });
-                void chooseGym(gym);
-              }}
+              onChange={(gym) => void put('workouts', { ...w, gym })}
             />
             <div className="meta-line">
               <IconCal /> {fmtDate(w.startedAt)}

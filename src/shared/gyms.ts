@@ -24,6 +24,33 @@ export function listGyms(workouts: Iterable<Workout>, known: string[] = []): str
   return [...names].sort((a, b) => a.localeCompare(b));
 }
 
+/** The gym of the latest workout, which the next one starts with. */
+export function lastGym(workouts: Iterable<Workout>): string | undefined {
+  let last: Workout | undefined;
+  for (const w of workouts) if (!w.deleted && (!last || w.startedAt > last.startedAt)) last = w;
+  return last?.gym;
+}
+
+/**
+ * Alasdair's gyms from before workouts had tags, by local date. The machine weights change
+ * at each boundary: 24 July 2026 is the first workout on the Dubai machines, 8 December the
+ * last, and 15 December the first in Jakarta. Anything older stays without a gym.
+ */
+const PAST_GYMS = [
+  { gym: 'Dubai', from: new Date(2026, 6, 24), to: new Date(2026, 11, 12) },
+  { gym: 'Jakarta', from: new Date(2026, 11, 12), to: new Date(2027, 0, 5) },
+];
+
+/** Workouts to save with their gym filled in. None once any workout has a gym. */
+export function tagPastGyms(workouts: Iterable<Workout>): Workout[] {
+  const list = [...workouts].filter((w) => !w.deleted);
+  if (list.some((w) => w.gym)) return [];
+  return list.flatMap((w) => {
+    const past = PAST_GYMS.find((p) => w.startedAt >= p.from.getTime() && w.startedAt < p.to.getTime());
+    return past ? [{ ...w, gym: past.gym }] : [];
+  });
+}
+
 /** The existing spelling of a typed gym name, so "dubai" doesn't start a second "Dubai". */
 export function matchGym(typed: string, gyms: string[]): string {
   const name = typed.trim().replace(/\s+/g, ' ');

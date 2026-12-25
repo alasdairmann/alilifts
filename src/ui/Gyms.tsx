@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { atGym, listGyms, matchGym, moveGym, untagged } from '../shared/gyms';
-import { activeWorkout, getState, putMany, saveSettings, useStore } from '../store';
+import { activeWorkout, getState, nextGym, putMany, saveSettings, useStore } from '../store';
 import { Dialog, Menu, Prompt, Sheet, fmtDate } from './common';
 import { IconPin, IconX } from './icons';
 
@@ -13,10 +13,10 @@ export function useGyms(): string[] {
 export function useCurrentGym(): string | undefined {
   const s = useStore();
   const active = activeWorkout(s);
-  return active ? active.gym : (s.settings.gym ?? undefined);
+  return active ? active.gym : nextGym(s);
 }
 
-/** Make `gym` the one new workouts start with. */
+/** Pick the gym of the next workout. The ones after it follow the last workout. */
 export function chooseGym(gym: string | undefined) {
   const { gyms } = getState().settings;
   return saveSettings({ gym: gym ?? null, gyms: gym && !gyms.includes(gym) ? [...gyms, gym] : gyms });
@@ -142,7 +142,7 @@ export function GymSettings() {
   const move = async (from: string, to: string | undefined) => {
     const moved = moveGym(workouts.values(), exercises.values(), from, to);
     await saveSettings({
-      gym: settings.gym === from ? (to ?? null) : settings.gym,
+      gym: settings.gym === from ? to : settings.gym,
       gyms: settings.gyms.flatMap((g) => (g !== from ? [g] : to ? [to] : [])),
     });
     await putMany('workouts', moved.workouts);

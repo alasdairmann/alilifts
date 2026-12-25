@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { gymFor, listGyms, matchGym, moveGym, untagged } from '../src/shared/gyms';
+import { gymFor, lastGym, listGyms, tagPastGyms, matchGym, moveGym, untagged } from '../src/shared/gyms';
 import { newSet, type Category, type Exercise, type SetEntry, type Workout } from '../src/shared/model';
 import { bestByRange, bestOptions, derive, pickBest, previousSets, suggestedSets } from '../src/shared/stats';
 
@@ -73,6 +73,17 @@ describe('gym list', () => {
     expect(matchGym('  dubai ', ['Dubai'])).toBe('Dubai');
     expect(matchGym(' Gold  Gym ', ['Dubai'])).toBe('Gold Gym');
     expect(matchGym('  ', ['Dubai'])).toBe('');
+  });
+  it('starts at the gym of the latest workout, deleted ones aside', () => {
+    expect(lastGym(ws.slice(0, 2))).toBe('Bali');
+    expect(lastGym([...ws.slice(0, 2), ws[3]])).toBe('Bali');
+    expect(lastGym([])).toBeUndefined();
+  });
+  it('fills in past gyms by date, once', () => {
+    const at = (m: number, d: number) => workout(new Date(2026, m, d, 20).getTime(), undefined);
+    const past = [at(6, 19), at(6, 24), at(11, 8), at(11, 15), { ...at(11, 25), endedAt: null }];
+    expect(tagPastGyms(past).map((w) => w.gym)).toEqual(['Dubai', 'Dubai', 'Jakarta', 'Jakarta']);
+    expect(tagPastGyms([...past, workout(1, 'Paris')])).toEqual([]);
   });
   it('finds finished workouts without a gym', () => {
     expect(untagged(ws).map((w) => w.id)).toEqual(['w4']);

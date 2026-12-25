@@ -1,11 +1,10 @@
 import { RegionChart } from './RegionChart';
 import { useState } from 'react';
 import { workoutFromTemplate } from '../shared/finish';
-import { untagged } from '../shared/gyms';
 import { uid, type Template, type Workout } from '../shared/model';
-import { activeWorkout, live, put, remove, useStore } from '../store';
+import { activeWorkout, live, nextGym, put, remove, saveSettings, useStore } from '../store';
 import { Dialog, Menu, Sheet, relativeDay, type MenuItem } from './common';
-import { GymTags, TagPastSheet, chooseGym } from './Gyms';
+import { GymTags, chooseGym } from './Gyms';
 import { IconClock, IconX } from './icons';
 import { TemplateEditor } from './TemplateEditor';
 
@@ -13,10 +12,11 @@ export function useStartWorkout(openLive: () => void) {
   const s = useStore();
   const [conflict, setConflict] = useState<Workout | null>(null);
   const start = (blank: Workout) => {
-    const w: Workout = { ...blank, gym: s.settings.gym ?? undefined };
+    const w: Workout = { ...blank, gym: nextGym(s) };
     const cur = activeWorkout(s);
     if (cur) return setConflict(w);
     void put('workouts', w).then(openLive);
+    void saveSettings({ gym: undefined });
   };
   const dialog = conflict && (
     <Dialog
@@ -39,6 +39,7 @@ export function useStartWorkout(openLive: () => void) {
             const cur = activeWorkout(s);
             if (cur) await remove('workouts', cur);
             await put('workouts', { ...conflict, startedAt: Date.now() });
+            await saveSettings({ gym: undefined });
             setConflict(null);
             openLive();
           },
@@ -64,9 +65,6 @@ export function StartTab({ openLive }: { openLive: () => void }) {
   const [preview, setPreview] = useState<Template | null>(null);
   const [menu, setMenu] = useState<{ title: string; items: MenuItem[] } | null>(null);
   const { start, dialog } = useStartWorkout(openLive);
-  const [tagging, setTagging] = useState(false);
-  const gym = s.settings.gym ?? undefined;
-  const left = gym ? untagged(workouts.values()).length : 0;
 
   const lastDone = (t: Template) => {
     let best = 0;
@@ -105,12 +103,7 @@ export function StartTab({ openLive }: { openLive: () => void }) {
   return (
     <div className="page">
       <h1>Start Workout</h1>
-      <GymTags value={gym} onChange={(g) => void chooseGym(g)} />
-      {left > 0 && (
-        <button className="link small" onClick={() => setTagging(true)}>
-          {left} past workout{left === 1 ? ' has' : 's have'} no gym. Tag {left === 1 ? 'it' : 'them'}
-        </button>
-      )}
+      <GymTags value={nextGym(s)} onChange={(g) => void chooseGym(g)} />
       <h2 className="muted small" style={{ textTransform: 'uppercase', fontSize: 13 }}>
         Quick Start
       </h2>
@@ -202,7 +195,6 @@ export function StartTab({ openLive }: { openLive: () => void }) {
       )}
       {editing && <TemplateEditor initial={editing.t} isNew={editing.isNew} onClose={() => setEditing(null)} />}
       {menu && <Menu title={menu.title} items={menu.items} onClose={() => setMenu(null)} />}
-      {tagging && <TagPastSheet onClose={() => setTagging(false)} />}
       {dialog}
     </div>
   );
