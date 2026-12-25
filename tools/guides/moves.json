@@ -1,0 +1,526 @@
+[
+ {
+  "id": "ali-one-arm-push-up",
+  "name": "One Arm Push Up",
+  "muscles": [
+   {
+    "name": "Chest",
+    "share": 1.0
+   },
+   {
+    "name": "Triceps",
+    "share": 0.9
+   },
+   {
+    "name": "Front Delts",
+    "share": 0.7
+   },
+   {
+    "name": "Core",
+    "share": 0.6
+   },
+   {
+    "name": "Obliques",
+    "share": 0.4
+   }
+  ],
+  "frames": 90,
+  "fps": 30
+ },
+ {
+  "id": "ali-wide-dips",
+  "name": "Very Wide Dips",
+  "muscles": [
+   {
+    "name": "Chest",
+    "share": 1.0
+   },
+   {
+    "name": "Triceps",
+    "share": 0.7
+   },
+   {
+    "name": "Front Delts",
+    "share": 0.6
+   }
+  ],
+  "frames": 102,
+  "fps": 30
+ },
+ {
+  "id": "ali-band-upright-row",
+  "name": "Band Upright Row",
+  "muscles": [
+   {
+    "name": "Side Delts",
+    "share": 1.0
+   },
+   {
+    "name": "Traps",
+    "share": 0.9
+   },
+   {
+    "name": "Front Delts",
+    "share": 0.5
+   },
+   {
+    "name": "Biceps",
+    "share": 0.3
+   }
+  ],
+  "frames": 96,
+  "fps": 30
+ },
+ {
+  "id": "ali-band-pull-apart",
+  "name": "Band Pull Apart",
+  "muscles": [
+   {
+    "name": "Rear Delts",
+    "share": 1.0
+   },
+   {
+    "name": "Upper Back",
+    "share": 0.9
+   },
+   {
+    "name": "Traps",
+    "share": 0.5
+   }
+  ],
+  "frames": 96,
+  "fps": 30
+ },
+ {
+  "id": "ali-wall-rotation",
+  "name": "Rotator Cuff Raise Against a Wall",
+  "muscles": [
+   {
+    "name": "Rear Delts",
+    "share": 1.0
+   },
+   {
+    "name": "Side Delts",
+    "share": 0.7
+   }
+  ],
+  "frames": 96,
+  "fps": 30
+ },
+ {
+  "id": "ali-band-underhand-pulldown",
+  "name": "Underhand Band Pulldown",
+  "muscles": [
+   {
+    "name": "Lats",
+    "share": 1.0
+   },
+   {
+    "name": "Biceps",
+    "share": 0.8
+   },
+   {
+    "name": "Upper Back",
+    "share": 0.6
+   },
+   {
+    "name": "Forearms",
+    "share": 0.4
+   }
+  ],
+  "frames": 96,
+  "fps": 30
+ },
+ {
+  "id": "ali-seated-band-row",
+  "name": "Seated Band Row",
+  "muscles": [
+   {
+    "name": "Upper Back",
+    "share": 1.0
+   },
+   {
+    "name": "Lats",
+    "share": 0.9
+   },
+   {
+    "name": "Rear Delts",
+    "share": 0.6
+   },
+   {
+    "name": "Biceps",
+    "share": 0.6
+   },
+   {
+    "name": "Traps",
+    "share": 0.5
+   },
+   {
+    "name": "Lower Back",
+    "share": 0.4
+   }
+  ],
+  "frames": 96,
+  "fps": 30
+ },
+ {
+  "id": "ali-dumbbell-rdl",
+  "name": "Dumbbell Romanian Deadlift",
+  "muscles": [
+   {
+    "name": "Hamstrings",
+    "share": 1.0
+   },
+   {
+    "name": "Glutes",
+    "share": 0.9
+   },
+   {
+    "name": "Lower Back",
+    "share": 0.65
+   },
+   {
+    "name": "Adductors",
+    "share": 0.4
+   },
+   {
+    "name": "Forearms",
+    "share": 0.35
+   },
+   {
+    "name": "Upper Back",
+    "share": 0.3
+   }
+  ],
+  "frames": 120,
+  "fps": 30
+ },
+ {
+  "id": "ali-cable-rdl",
+  "name": "Cable Romanian Deadlift",
+  "muscles": [
+   {
+    "name": "Hamstrings",
+    "share": 1.0
+   },
+   {
+    "name": "Glutes",
+    "share": 0.9
+   },
+   {
+    "name": "Lower Back",
+    "share": 0.65
+   },
+   {
+    "name": "Adductors",
+    "share": 0.4
+   },
+   {
+    "name": "Forearms",
+    "share": 0.35
+   },
+   {
+    "name": "Upper Back",
+    "share": 0.3
+   }
+  ],
+  "frames": 120,
+  "fps": 30
+ },
+ {
+  "id": "ali-band-hammer-curl",
+  "name": "Band Hammer Curl",
+  "muscles": [
+   {
+    "name": "Biceps",
+    "share": 0.9
+   },
+   {
+    "name": "Forearms",
+    "share": 0.8
+   }
+  ],
+  "frames": 96,
+  "fps": 30
+ },
+ {
+  "id": "ali-band-overhead-extension",
+  "name": "Band Overhead Triceps Extension",
+  "muscles": [
+   {
+    "name": "Triceps",
+    "share": 1.0
+   }
+  ],
+  "frames": 96,
+  "fps": 30
+ },
+ {
+  "id": "ali-wrist-curl-both",
+  "name": "Wrist Curl, Both Sides",
+  "muscles": [
+   {
+    "name": "Forearms",
+    "share": 1.0
+   }
+  ],
+  "frames": 192,
+  "fps": 30
+ },
+ {
+  "id": "ali-atg-split-squat",
+  "name": "ATG Split Squat",
+  "muscles": [
+   {
+    "name": "Quads",
+    "share": 1.0
+   },
+   {
+    "name": "Glutes",
+    "share": 0.8
+   },
+   {
+    "name": "Adductors",
+    "share": 0.4
+   },
+   {
+    "name": "Hamstrings",
+    "share": 0.3
+   },
+   {
+    "name": "Calves",
+    "share": 0.3
+   }
+  ],
+  "frames": 132,
+  "fps": 30
+ },
+ {
+  "id": "ali-slant-board-squat",
+  "name": "Slant Board Squat",
+  "muscles": [
+   {
+    "name": "Quads",
+    "share": 1.0
+   },
+   {
+    "name": "Glutes",
+    "share": 0.6
+   },
+   {
+    "name": "Adductors",
+    "share": 0.4
+   }
+  ],
+  "frames": 120,
+  "fps": 30
+ },
+ {
+  "id": "ali-reclined-leg-extension",
+  "name": "Reclined Leg Extension",
+  "muscles": [
+   {
+    "name": "Quads",
+    "share": 1.0
+   }
+  ],
+  "frames": 102,
+  "fps": 30
+ },
+ {
+  "id": "ali-band-leg-kickback",
+  "name": "Band Straight Leg Kickback",
+  "muscles": [
+   {
+    "name": "Hamstrings",
+    "share": 1.0
+   },
+   {
+    "name": "Glutes",
+    "share": 0.9
+   },
+   {
+    "name": "Lower Back",
+    "share": 0.3
+   }
+  ],
+  "frames": 90,
+  "fps": 30
+ },
+ {
+  "id": "ali-hamstring-walkout",
+  "name": "Hamstring Walkout",
+  "muscles": [
+   {
+    "name": "Hamstrings",
+    "share": 1.0
+   },
+   {
+    "name": "Glutes",
+    "share": 0.7
+   },
+   {
+    "name": "Lower Back",
+    "share": 0.3
+   },
+   {
+    "name": "Calves",
+    "share": 0.3
+   }
+  ],
+  "frames": 192,
+  "fps": 30
+ },
+ {
+  "id": "ali-dumbbell-calf-raise",
+  "name": "Dumbbell Calf Raise",
+  "muscles": [
+   {
+    "name": "Calves",
+    "share": 1.0
+   }
+  ],
+  "frames": 84,
+  "fps": 30
+ },
+ {
+  "id": "ali-barbell-calf-raise",
+  "name": "Barbell Calf Raise",
+  "muscles": [
+   {
+    "name": "Calves",
+    "share": 1.0
+   }
+  ],
+  "frames": 84,
+  "fps": 30
+ },
+ {
+  "id": "ali-bodyweight-calf-raise",
+  "name": "Bodyweight Calf Raise",
+  "muscles": [
+   {
+    "name": "Calves",
+    "share": 1.0
+   }
+  ],
+  "frames": 84,
+  "fps": 30
+ },
+ {
+  "id": "ali-seated-calf-press",
+  "name": "Seated Calf Press",
+  "muscles": [
+   {
+    "name": "Calves",
+    "share": 1.0
+   }
+  ],
+  "frames": 90,
+  "fps": 30
+ },
+ {
+  "id": "ali-oblique-crunch",
+  "name": "Oblique Crunch",
+  "muscles": [
+   {
+    "name": "Obliques",
+    "share": 1.0
+   },
+   {
+    "name": "Core",
+    "share": 0.7
+   }
+  ],
+  "frames": 150,
+  "fps": 30
+ },
+ {
+  "id": "ali-hanging-windmill",
+  "name": "Hanging Windmill",
+  "muscles": [
+   {
+    "name": "Obliques",
+    "share": 1.0
+   },
+   {
+    "name": "Core",
+    "share": 0.95
+   },
+   {
+    "name": "Hip Flexors",
+    "share": 0.6
+   },
+   {
+    "name": "Lats",
+    "share": 0.4
+   },
+   {
+    "name": "Forearms",
+    "share": 0.4
+   }
+  ],
+  "frames": 144,
+  "fps": 30
+ },
+ {
+  "id": "ali-side-plank-hip-dip",
+  "name": "Side Plank Hip Dip",
+  "muscles": [
+   {
+    "name": "Obliques",
+    "share": 1.0
+   },
+   {
+    "name": "Core",
+    "share": 0.8
+   },
+   {
+    "name": "Abductors",
+    "share": 0.6
+   },
+   {
+    "name": "Glutes",
+    "share": 0.4
+   }
+  ],
+  "frames": 96,
+  "fps": 30
+ },
+ {
+  "id": "ali-armchair-leg-raise",
+  "name": "Armrest Leg Raise",
+  "muscles": [
+   {
+    "name": "Core",
+    "share": 1.0
+   },
+   {
+    "name": "Hip Flexors",
+    "share": 0.8
+   },
+   {
+    "name": "Triceps",
+    "share": 0.4
+   }
+  ],
+  "frames": 90,
+  "fps": 30
+ },
+ {
+  "id": "ali-neck-routine",
+  "name": "Neck Flexion and Extension",
+  "muscles": [
+   {
+    "name": "Neck",
+    "share": 1.0
+   },
+   {
+    "name": "Traps",
+    "share": 0.4
+   }
+  ],
+  "frames": 150,
+  "fps": 30
+ }
+]

@@ -34,9 +34,10 @@ export default defineConfig({
         // exercise animations are cached as they are first opened, not all up front
         runtimeCaching: [
           {
-            urlPattern: /\/guides\/[^/]+\.webp$/,
-            handler: 'CacheFirst',
-            options: { cacheName: 'guides', expiration: { maxEntries: 200 } },
+            // shown from the phone at once, and refreshed for next time in case the clip was rebuilt
+            urlPattern: /\/moves\//,
+            handler: 'StaleWhileRevalidate',
+            options: { cacheName: 'moves' },
           },
         ],
       },
