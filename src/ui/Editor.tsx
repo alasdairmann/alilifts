@@ -4,7 +4,7 @@ import { CSS } from '@dnd-kit/utilities';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { gymFor } from '../shared/gyms';
 import { columnsFor, formatRest, formatSet, newSet, uid, type EntryExercise, type Exercise, type RepRange, type SetEntry, type SetType, type Template, type Workout } from '../shared/model';
-import { bestByRange, bestOptions, fillFromPrev, pickBest, previousSets, rowRanges, suggestedSets, type BestByRange, type BestOption } from '../shared/stats';
+import { bestByRange, bestByRow, bestOptions, fillFromPrev, pickBest, previousSets, rowRanges, suggestedSets, type BestOption } from '../shared/stats';
 import { put, useStore } from '../store';
 import { setRestRemaining, skipRest, startRest, unlockAudio, useRestTimer } from '../timer';
 import { Menu, Prompt, RestPicker, useTick, type MenuItem } from './common';
@@ -224,7 +224,7 @@ export function Editor<T extends Doc>({ mode, value, onChange, bar, titleExtra, 
                   mode={mode}
                   collapsed={dragging}
                   prev={mode === 'live' ? suggestedSets(derived.history, value, entry, template, gym) : previousSets(derived.history, entry.exerciseId, workoutId, 0, gym)}
-                  best={mode !== 'live' ? undefined : gym ? bestByRange(history, ex, gym) : derived.best.get(entry.exerciseId)}
+                  bestByRow={(ranges) => bestByRow(history, ex, (gym ? bestByRange(history, ex, gym) : derived.best.get(entry.exerciseId)) ?? {}, ranges, gym)}
                   bestOptions={(range) => bestOptions(history, ex, range, gym)}
                   onPickBest={(range, o) => {
                     if (ex && 'startedAt' in value) void put('exercises', pickBest(history, ex, range, o, value.startedAt, gym));
@@ -303,7 +303,7 @@ function ExerciseBlock({
   mode,
   collapsed,
   prev,
-  best,
+  bestByRow,
   bestOptions,
   onPickBest,
   onChange,
@@ -322,8 +322,8 @@ function ExerciseBlock({
   collapsed: boolean;
   /** Shown greyed out in the inputs, by row. */
   prev: SetEntry[] | undefined;
-  /** Live mode: best set in each rep range. */
-  best: BestByRange | undefined;
+  /** Live mode: the best day's sets, matched to the rows by rep range and order. */
+  bestByRow: (ranges: (RepRange | undefined)[]) => (SetEntry | undefined)[];
   bestOptions: (range: RepRange) => BestOption[];
   onPickBest: (range: RepRange, o: BestOption) => void;
   onChange: (fn: (e: EntryExercise) => EntryExercise) => void;
@@ -342,9 +342,9 @@ function ExerciseBlock({
   const cols = columnsFor(category);
   const showTicks = mode !== 'template';
   const showPrev = mode !== 'template';
-  // Live: the best set in the rep range used last time. Past: last time's set.
+  // Live: the best day in the rep range used last time, set by set. Past: last time's set.
   const ranges = mode === 'live' ? rowRanges(entry.sets, prev, category) : [];
-  const refs = mode === 'live' ? ranges.map((r) => r && best?.[r]) : prev;
+  const refs = mode === 'live' ? bestByRow(ranges) : prev;
   const lb = settings.unit === 'lb';
   const grid = `40px ${showPrev ? 'minmax(0,1.6fr) ' : ''}${cols.map(() => 'minmax(0,1fr)').join(' ')}${showTicks ? ' 44px' : ''}`;
 

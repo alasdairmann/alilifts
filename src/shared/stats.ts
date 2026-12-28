@@ -203,6 +203,50 @@ export function rowRanges(rows: SetEntry[], last: SetEntry[] | undefined, catego
   });
 }
 
+/** Total work in a list of sets, to choose between days with the same top set. */
+const work = (sets: SetEntry[], category: Category) =>
+  sets.reduce((sum, s) => sum + (!hasReps(category) ? (s.distance ?? 0) * 1e6 + (s.seconds ?? 0) : (category === 'bodyweight' ? 1 : (s.weight ?? 0)) * (s.reps ?? 0)), 0);
+
+/**
+ * The best to show on each row: the day of the best set in the row's range, set by set, so
+ * the second row is compared with the second set of that day. When several days share the
+ * same best set, the one with the most work counts. Rows beyond that day's sets have none.
+ */
+export function bestByRow(all: ExerciseHistory, exercise: Exercise | undefined, best: BestByRange, ranges: (RepRange | undefined)[], gym?: string): (SetEntry | undefined)[] {
+  const category = exercise?.category ?? 'machine';
+  const from = exercise?.recordsFrom ?? -Infinity;
+  const history = atGym(all, gym).filter((h) => h.workout.startedAt >= from);
+  const days: Partial<Record<RepRange, SetEntry[]>> = {};
+  for (const range of new Set(ranges)) {
+    const top = range && best[range];
+    if (!range || !top) continue;
+    // A picked best whose workout is gone still shows on the first row.
+    let day = [top];
+    let most = -1;
+    for (const { workout } of history) {
+      for (const e of workout.exercises) {
+        if (e.exerciseId !== exercise?.id) continue;
+        const sets = e.sets.filter(counts);
+        const at = sets.findIndex((s) => rangeOf(s, category) === range && sameNumbers(s, top));
+        if (at < 0) continue;
+        const groups = rowRanges(sets, sets, category);
+        // A top set that came after sets in another range starts the list itself.
+        const list = groups[at] === range ? sets.filter((_, i) => groups[i] === range) : sets.slice(at).filter((s) => rangeOf(s, category) === range);
+        const total = work(list, category);
+        if (total > most) [day, most] = [list, total];
+      }
+    }
+    days[range] = day;
+  }
+  const seen: Partial<Record<RepRange, number>> = {};
+  return ranges.map((range) => {
+    if (!range) return undefined;
+    const i = seen[range] ?? 0;
+    seen[range] = i + 1;
+    return days[range]?.[i];
+  });
+}
+
 export interface Records {
   heaviest?: { weight: number; reps: number; at: number; workoutId: string };
   bestE1rm?: { value: number; weight: number; reps: number; at: number; workoutId: string };
