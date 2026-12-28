@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { newSet, type Category, type Exercise, type SetEntry, type Workout } from '../src/shared/model';
-import { bestOptions, derive, fillFromPrev, pickBest, repRange, rowRanges, suggestedSets } from '../src/shared/stats';
+import { bestByRow, bestOptions, derive, fillFromPrev, pickBest, repRange, rowRanges, suggestedSets } from '../src/shared/stats';
 
 const ex = (category: Category = 'machine', extra: Partial<Exercise> = {}): Exercise => ({
   id: 'x', updatedAt: 1, name: 'X', bodyParts: [], category, isCustom: false, restSeconds: 120, warmupRestSeconds: 60, ...extra,
@@ -80,6 +80,37 @@ describe('picking another best', () => {
   it('is forgotten when records are cleared', () => {
     const e = { ...pick(ex(), 'low', 103, 5), recordsFrom: 6 };
     expect(hist([workout(7, [set(80, 5)])], e).best.get('x')!.low?.weight).toBe(80);
+  });
+});
+
+describe('best day, set by set', () => {
+  const rows = (ws: Workout[], ranges: ('low' | 'mid' | 'high' | undefined)[], e = ex('barbell')) => {
+    const d = derive(ws, new Map([['x', e]]));
+    return bestByRow(d.history.get('x')!, e, d.best.get('x')!, ranges).map(nums);
+  };
+  it('follows the order of the sets that day, with nothing beyond them', () => {
+    const ws = [workout(1, [set(85, 10), set(85, 8), set(85, 5)]), workout(2, [set(80, 10), set(80, 9)])];
+    expect(rows(ws, ['mid', 'mid'])).toEqual([[85, 10], [85, 8]]);
+    expect(rows(ws, ['mid', 'mid', 'mid', 'mid'])).toEqual([[85, 10], [85, 8], [85, 5], undefined]);
+  });
+  it('takes the day with the most work when the top set is the same', () => {
+    const ws = [workout(1, [set(80, 10), set(80, 9), set(80, 7)]), workout(2, [set(80, 10), set(80, 8)])];
+    expect(rows(ws, ['mid', 'mid', 'mid'])).toEqual([[80, 10], [80, 9], [80, 7]]);
+  });
+  it('keeps heavy and lighter rows on their own best days, and skips warm-ups', () => {
+    const ws = [workout(1, [set(40, 10, { type: 'warmup' }), set(120, 5), set(120, 4)]), workout(2, [set(100, 5), set(90, 10), set(90, 9)])];
+    expect(rows(ws, [undefined, 'low', 'mid', 'mid'])).toEqual([undefined, [120, 5], [90, 10], [90, 9]]);
+  });
+  it('starts at the top set when it was a tired one', () => {
+    expect(rows([workout(1, [set(80, 10), set(80, 5)])], ['low', 'low'])).toEqual([[80, 5], undefined]);
+  });
+  it('follows a picked best to its day', () => {
+    const ws = [workout(1, [set(200, 6), set(200, 5)]), workout(2, [set(100, 5), set(100, 4)])];
+    const e = ex('barbell');
+    const list = derive(ws, new Map([['x', e]])).history.get('x')!;
+    const picked = pickBest(list, e, 'low', bestOptions(list, e, 'low').find((o) => o.set.weight === 100)!, 3);
+    expect(rows(ws, ['low', 'low'], picked)).toEqual([[100, 5], [100, 4]]);
+    expect(rows(ws.slice(0, 1), ['low', 'low'], picked)).toEqual([[100, 5], undefined]);
   });
 });
 
